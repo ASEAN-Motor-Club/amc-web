@@ -172,9 +172,9 @@ export function createAreaLabelLayer(
             entry.at[0] <= worldX0 + tileSize &&
             entry.at[1] >= worldZ0 &&
             entry.at[1] <= worldZ0 + tileSize &&
-            (cover === null || tile.z > cover)
+            (cover === null || tile.dataZ > cover)
           ) {
-            cover = tile.z;
+            cover = tile.dataZ;
           }
         }
         entry.coverZ = cover;

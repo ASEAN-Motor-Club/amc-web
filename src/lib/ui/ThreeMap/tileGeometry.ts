@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Renderer } from 'three/webgpu';
-import { COLOR_MAX_ZOOM, SKIRT_DROP } from './constants.ts';
+import { COLOR_MAX_ZOOM, SKIRT_FRACTION, SKIRT_MIN } from './constants.ts';
 import { rawHeightToWorldZMeters } from './heightmap.ts';
 
 // Colour and height tiles are re-baked per game version; the directory name is the cache
@@ -66,11 +66,24 @@ export function loadColorTexture(
   return promise;
 }
 
+/** A square on the ground plane, world metres. */
+export interface WorldRect {
+  worldX0: number;
+  worldZ0: number;
+  tileSize: number;
+}
+
+/**
+ * Terrain patch over `leaf`, sampled from the height tile `raw` that covers `source` (the same
+ * rect for a real tile; an ancestor's larger rect for a crop). A crop resamples the ancestor's
+ * heights bilinearly over the leaf's footprint at full grid resolution and addresses the matching
+ * sub-rectangle of the ancestor's colour texture through its UVs, so the patch shares the texture
+ * and never overlaps its neighbours. The skirt hides the seam to a patch of another zoom.
+ */
 export function buildTileGeometry(
   rawHeights: Uint16Array,
-  worldX0: number,
-  worldZ0: number,
-  tileWorldSize: number,
+  leaf: WorldRect,
+  source: WorldRect = leaf,
 ): THREE.BufferGeometry {
   const haloSize = Math.round(Math.sqrt(rawHeights.length));
   if (haloSize * haloSize !== rawHeights.length) {
@@ -82,6 +95,7 @@ export function buildTileGeometry(
   const mainCount = N * N;
   const skirtCount = 4 * N;
   const total = mainCount + skirtCount;
+  const skirtDrop = Math.max(SKIRT_MIN, leaf.tileSize * SKIRT_FRACTION);
 
   const positions = new Float32Array(total * 3);
   const normals = new Float32Array(total * 3);
@@ -89,28 +103,43 @@ export function buildTileGeometry(
   const baseGradX = new Float32Array(total);
   const baseGradZ = new Float32Array(total);
 
-  const sampleSpacing = tileWorldSize / (innerSize - 1);
+  const sampleSpacing = source.tileSize / (innerSize - 1);
+  const last = haloSize - 1;
 
-  function heightAtHalo(hx: number, hy: number): number {
-    return rawHeightToWorldZMeters(rawHeights[hy * haloSize + hx]);
+  /** Bilinear height at fractional halo coordinates. */
+  function heightAt(hx: number, hy: number): number {
+    const cx = Math.min(Math.max(hx, 0), last);
+    const cy = Math.min(Math.max(hy, 0), last);
+    const x0 = Math.min(Math.floor(cx), last - 1);
+    const y0 = Math.min(Math.floor(cy), last - 1);
+    const fx = cx - x0;
+    const fy = cy - y0;
+    const h00 = rawHeightToWorldZMeters(rawHeights[y0 * haloSize + x0]);
+    const h10 = rawHeightToWorldZMeters(rawHeights[y0 * haloSize + x0 + 1]);
+    const h01 = rawHeightToWorldZMeters(rawHeights[(y0 + 1) * haloSize + x0]);
+    const h11 = rawHeightToWorldZMeters(rawHeights[(y0 + 1) * haloSize + x0 + 1]);
+    return (h00 * (1 - fx) + h10 * fx) * (1 - fy) + (h01 * (1 - fx) + h11 * fx) * fy;
   }
 
   for (let row = 0; row < N; row++) {
     const v = row / (N - 1);
-    const hy = Math.round(v * (innerSize - 1)) + 1;
+    const worldZ = leaf.worldZ0 + v * leaf.tileSize;
+    const srcV = (worldZ - source.worldZ0) / source.tileSize;
+    const hy = srcV * (innerSize - 1) + 1;
     for (let col = 0; col < N; col++) {
       const u = col / (N - 1);
-      const hx = Math.round(u * (innerSize - 1)) + 1;
+      const worldX = leaf.worldX0 + u * leaf.tileSize;
+      const srcU = (worldX - source.worldX0) / source.tileSize;
+      const hx = srcU * (innerSize - 1) + 1;
       const idx = row * N + col;
 
-      const y = heightAtHalo(hx, hy);
-      positions[idx * 3 + 0] = worldX0 + u * tileWorldSize;
-      positions[idx * 3 + 1] = y;
-      positions[idx * 3 + 2] = worldZ0 + v * tileWorldSize;
-      baseGradX[idx] = (heightAtHalo(hx + 1, hy) - heightAtHalo(hx - 1, hy)) / (2 * sampleSpacing);
-      baseGradZ[idx] = (heightAtHalo(hx, hy + 1) - heightAtHalo(hx, hy - 1)) / (2 * sampleSpacing);
-      uvs[idx * 2 + 0] = u;
-      uvs[idx * 2 + 1] = v;
+      positions[idx * 3 + 0] = worldX;
+      positions[idx * 3 + 1] = heightAt(hx, hy);
+      positions[idx * 3 + 2] = worldZ;
+      baseGradX[idx] = (heightAt(hx + 1, hy) - heightAt(hx - 1, hy)) / (2 * sampleSpacing);
+      baseGradZ[idx] = (heightAt(hx, hy + 1) - heightAt(hx, hy - 1)) / (2 * sampleSpacing);
+      uvs[idx * 2 + 0] = srcU;
+      uvs[idx * 2 + 1] = srcV;
     }
   }
 
@@ -130,7 +159,7 @@ export function buildTileGeometry(
     edge.mainIndices.forEach((mainIdx, i) => {
       const sIdx = edge.base + i;
       positions[sIdx * 3 + 0] = positions[mainIdx * 3 + 0];
-      positions[sIdx * 3 + 1] = positions[mainIdx * 3 + 1] - SKIRT_DROP;
+      positions[sIdx * 3 + 1] = positions[mainIdx * 3 + 1] - skirtDrop;
       positions[sIdx * 3 + 2] = positions[mainIdx * 3 + 2];
       baseGradX[sIdx] = baseGradX[mainIdx];
       baseGradZ[sIdx] = baseGradZ[mainIdx];

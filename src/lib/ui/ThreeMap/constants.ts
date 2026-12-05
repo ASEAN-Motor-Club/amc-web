@@ -83,9 +83,6 @@ export const ORTHO_ZOOM_BUTTON_LOG_STEP = -Math.LN2;
 export const ORTHO_PAN_MARGIN_MAPS = 1;
 /** The 2D view shows tiles from this zoom up (OL's tile source `minZoom`); coarser views scale them. */
 export const FLAT_MIN_TILE_ZOOM = 2;
-/** Flat tiles at or below this zoom stay cached once loaded; finer ones are dropped on unmount
- * (the browser's HTTP cache is the victim cache), bounding GPU memory while panning at depth. */
-export const FLAT_CACHE_MAX_ZOOM = 4;
 /** The 2D view's background, OL's `bg-[lab(...)]` on the map element - what shows past the map. */
 export const ORTHO_BACKGROUND = 'lab(47.888% -2.821 -32.915)';
 /** OL's tile layer style `exposure: 0.5, gamma: 1.5`, applied to the tile colours as stored
@@ -101,16 +98,38 @@ export const PAN_FLING_SAMPLE_MS = 90;
  * skipped and the residual consumed instantly. */
 export const SELECTION_PAN_DURATION_S = 0.6;
 export const SELECTION_PAN_SNAP_EPSILON = 1;
+/** Coarsest tile zoom that exists on disk (the pyramid has no z0). */
 export const MIN_RENDER_ZOOM = 1;
-export const CACHE_MAX_ZOOM = 5;
 export const COLOR_MAX_ZOOM = 5;
-export const RING_EXTENT_FINEST_MULTIPLIER = 2.88;
-export const RING_EXTENT_COARSER_MULTIPLIER = 3.88;
-export const ALTITUDE_CAP_MIN = 500;
-export const ALTITUDE_CAP_FULL = 25000;
+/** A terrain quadtree node splits while its projected edge exceeds this many CSS px
+ * (a 256 px colour tile then maps at most ~1.5 texels per px before the finer level takes over). */
+export const LOD_SPLIT_PX = 384;
+/** The prefetch walk widens the camera's field of view by this factor so tiles load before a pan
+ * reaches them. */
+export const PREFETCH_FRUSTUM_SCALE = 1.5;
+/** Terrain tiles at or below this zoom are loaded at scene start and never evicted: some ancestor
+ * is always drawable, so the map never shows a hole. */
+export const BASE_PRELOAD_ZOOM = 2;
+/** Concurrent tile loads (colour + heights count as one). */
+export const TILE_LOAD_CONCURRENCY = 6;
+/** A queued or running load that left both the render and prefetch sets is cancelled after this. */
+export const TILE_LOAD_CANCEL_MS = 1000;
+/** Loaded tiles kept resident (LRU over tiles that are not mounted and not in the base layer). */
+export const TILE_CACHE_MAX = 300;
 export const LOOK_UP_ANGLE_FAR_DEG = 60;
 export const LOOK_UP_ANGLE_NEAR_DEG = 90;
-export const SKIRT_DROP = 400;
+/** Skirt depth: a fraction of the tile edge, never less than the minimum (metres). */
+export const SKIRT_FRACTION = 0.04;
+export const SKIRT_MIN = 20;
+/** Dynamic near plane: this fraction of the camera's height above the ground, clamped. */
+export const NEAR_PLANE_ALTITUDE_FRACTION = 0.15;
+export const NEAR_PLANE_MIN = 2;
+export const NEAR_PLANE_MAX = 1500;
+/** Duration of the 3D -> 2D camera reset and of the canvas cross-fade (ms). */
+/** Ocean surface opacity over the seabed terrain. */
+export const OCEAN_OPACITY = 0.35;
+export const SWITCH_GLIDE_S = 0.6;
+export const MAP_FADE_MS = 250;
 
 /**
  * Time of day the 3D map is lit at, as milliseconds since local midnight

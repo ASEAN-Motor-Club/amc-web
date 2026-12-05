@@ -19,8 +19,8 @@ The whole in-game map is one renderer with two views, chosen at scene creation
 
 Everything else — dots, labels, area names, zones, delivery lines, the picker pointer, hover/click
 — is shared by both views and camera-agnostic. The mode toggle is the `onToggleMapMode` prop the
-wrapper renders as an icon button above the zoom control; the wrapper re-creates the scene when
-`view` changes and carries the viewport over (see `rule://map`). Picture-in-picture is 2D only: the
+wrapper renders as an icon button above the zoom control; the wrapper hands over to a new scene when
+`view` changes (see "View switch" below and `rule://map`). Picture-in-picture is 2D only: the
 wrapper takes `pipActive`/`enterPip` and shows the PiP button only in the ortho view.
 
 Follow map.md's one-way data flow for everything around this module; this rule covers only the
@@ -81,40 +81,41 @@ Every numeric tunable lives in `constants.ts` (zoom inertia factors, LOD ring mu
 altitude cap bounds, skirt drop, `POI_CONFIG`). Adding a knob means adding it there
 — don't hardcode a magic number next to a callsite.
 
-## Tile pipeline (tileManager.ts)
+## Tile pipeline (tileManager.ts, tileLoader.ts, leafCover.ts)
 
-`updateVisibleTiles()` runs once per `TILE_UPDATE_INTERVAL_MS` tick:
+`updateVisibleTiles()` runs on every camera move and every landed tile (`loadVersion`), plus an idle
+heartbeat every `TILE_UPDATE_INTERVAL_MS`:
 
-1. **LOD** — `selectLeafTiles(camera, meta, controls.target)` computes the desired leaf set.
-2. **Load & cache** — background loads (heights `<z>_<x>_<y>.bin`, colors `<z>_<x>_<y>.avif`)
-   for desired leaves _and their coarser ancestors_ land raw-data-only in `dataCache`;
-   `computeFallbackCover()` picks the finest fully-cached hole-free cover.
-3. **Generate & mount** — geometry/material build memoized in `builtTiles`, then mount/unmount
-   to match the cover. Unmounted tiles keep built resources so a revisit remounts free. Coarse
-   tiles (z ≤ `CACHE_MAX_ZOOM`) stay cached; finer ones evict on unmount — the browser HTTP
-   cache is the victim cache.
+1. **LOD** — `selectLeafTiles(camera, meta, viewHeightPx)` returns `render` (leaves touching the real
+   frustum) and `prefetch` (leaves only in a `PREFETCH_FRUSTUM_SCALE`-wider frustum).
+2. **Load** — `tileLoader.want()` takes every wanted tile with a priority: the base layer
+   (z ≤ `BASE_PRELOAD_ZOOM`, pinned, always resident) first, then the ancestors of render leaves, then
+   render leaves nearest the target first, then prefetch. At most `TILE_LOAD_CONCURRENCY` run; a
+   queued tile nobody re-requested for `TILE_LOAD_CANCEL_MS` is dropped; loaded tiles live in an LRU of
+   `TILE_CACHE_MAX` that never evicts base tiles, wanted tiles or tiles a mounted patch draws from.
+3. **Resolve & mount** — `resolveLeaf()` (`leafCover.ts`, pure) turns each render leaf into patches.
 
-The swap invariant: a coarse ancestor stays mounted until **all four** of its finer replacements
-have loaded, so zooming never flashes a hole. Never mount the finer ring partially. Meshes get a
-vertical skirt (`SKIRT_DROP`) hiding LOD-boundary cracks and analytic vertex normals
-(`tileGeometry.ts`). Whatever changes tile-tick ordering must keep `poiManager.syncCovers()`
-running immediately after `updateVisibleTiles()` (see `refreshVisibleTiles` in scene.ts).
+**The per-leaf invariant (replaces "swap when all four children loaded").** A loaded high-res tile is
+never replaced by a coarser one. A leaf draws its own tile if loaded; else, if finer descendants are
+loaded, each child resolves on its own; else a **crop** of the nearest loaded ancestor over just that
+footprint (`buildTileGeometry(raw, leafRect, sourceRect)` resamples the ancestor's heights and
+addresses the matching sub-rectangle of its shared texture). Footprints never overlap, so a tile landing
+only sharpens its own square. Crops are disposed when they leave the screen; real patches stay built
+until their data is evicted. 2D (flat) keeps its exact-cover rule: translucent quads must not overlap.
+
+Skirts (`SKIRT_FRACTION` of the tile edge, at least `SKIRT_MIN`) hide the seams between patches of
+different zoom; the quadtree is balanced 2:1 so those seams are at most one level apart. `ActiveTile`
+has `z/x/y` (the footprint) and `dataZ` (the zoom of the data drawn): tier gates (resident dots, area
+names) key off `dataZ`. Whatever changes tile-tick ordering must keep `poiManager.syncCovers()` running
+immediately after `updateVisibleTiles()` (see `refreshVisibleTiles` in scene.ts).
 
 ## LOD selection (lod.ts)
 
-Two rules inside `selectLeafTiles()`:
-
-- **Vision rings** — `controls.target`'s XZ is the lod0 point; each zoom has a circular ring
-  around it, radius = half `RING_EXTENT_*_MULTIPLIER` × that zoom's tile width (finest active
-  zoom uses the tighter FINEST factor). Walking the quadtree top-down, a node becomes a leaf
-  once the _next finer_ zoom's ring misses its square hitbox — compact core under the orbit
-  point, symmetric cascading rings.
-- **Altitude cap (overrides rings)** — `camera.position.y - oceanLevel` scales the allowed max
-  zoom linearly across `ALTITUDE_CAP_MIN..ALTITUDE_CAP_FULL`; flying high never selects fine
-  LODs.
-
-Frustum-culled nodes never load. Any per-marker coverage logic follows tiles the manager marked
-active (`activeTiles`), like `syncCovers()` does — not a recomputation of the LOD walk.
+Screen-space error, not rings around the orbit target: a node splits while its projected edge (distance
+from the camera to the node's nearest point) exceeds `LOD_SPLIT_PX`, so detail follows distance from the
+camera and a tilted view is sharp in front and coarse at the horizon, at any altitude. `balanceLeaves()`
+then enforces the 2:1 rule. Frustum-culled nodes never render; per-marker coverage logic follows the
+mounted patches (`activeTiles`), not a recomputation of the LOD walk.
 
 ## Camera & controls (scene.ts + groundPan.ts)
 
@@ -140,8 +141,11 @@ active (`activeTiles`), like `syncCovers()` does — not a recomputation of the 
 - Rotate speed and the look-up cap (`maxPolarAngle`) lerp with the zoom fraction in
   `CameraRig.update(dt)`.
 
-Renderer is `WebGPURenderer` with `logarithmicDepthBuffer` — required by the huge clip range
-(30..100000-ish scene). `renderer.setAnimationLoop` drives ticks, the node-material update
+Renderer is `WebGPURenderer` with a **reversed-Z depth buffer** in 3D (never the logarithmic one: it
+leaves dark crack lines along tile edges and ridges). The perspective rig sets `near`/`far` every frame
+from the camera's height above the highest terrain and the distance to the farthest map corner
+(`updateClipPlanes`), so precision is spent where the camera is. The ocean quad is a real translucent,
+non-depth-writing water layer (`OCEAN_OPACITY`) with `polygonOffset`. `renderer.setAnimationLoop` drives ticks, the node-material update
 pass, and awaits async backend init (WebGL2 fallback when WebGPU is missing); `dispose()`
 cancels it.
 
@@ -283,6 +287,17 @@ then translate camera AND `controls.target` by the same XZ delta, which preserve
 construction (`ui/ThreeMap/selectionPan.ts`, `panTo`/`update`). Never "animate" by lerping toward a
 target while also moving the plane you measure against, and guard against parallel-to-plane rays
 (`remainingDistance()` holds instead of stepping toward garbage).
+
+## View switch (wrapper + rig)
+
+Like Google Maps: `showView()` first awaits `scene.prepareForSwitch()` — in 3D `animateToTopDown`
+eases azimuth to north-up, polar angle to 0 and distance to the 2D-equivalent scale over
+`SWITCH_GLIDE_S` (a drag or wheel cancels it) — then creates the new scene at `previous.getViewState()`
+as a hidden, absolutely stacked canvas, awaits `next.whenReady()` (first frame with every visible leaf
+at its own resolution, 2.5 s timeout), fades it in over `MAP_FADE_MS`, and only then disposes the old
+scene. `three`, the pointer bridge and every data effect move to the new scene as soon as it exists;
+the toggle is disabled for the duration. Reduced motion skips the glide and the fade but still holds
+the old frame until the new one is ready.
 
 ## Asset URLs
 

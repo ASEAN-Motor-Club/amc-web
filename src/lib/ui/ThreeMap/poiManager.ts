@@ -539,7 +539,7 @@ export function createPoiManager(
           marker.world[2] >= worldZ0 &&
           marker.world[2] <= worldZ0 + tileSize
         ) {
-          if (!cover || tile.z > cover.z) cover = { z: tile.z, x: tile.x, y: tile.y };
+          if (!cover || tile.dataZ > cover.z) cover = { z: tile.dataZ, x: tile.x, y: tile.y };
         }
       }
       // Resident points only appear inside the finest LOD ring.
