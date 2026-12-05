@@ -304,3 +304,11 @@ the old frame until the new one is ready.
 Tiles serve from `static/map_tiles/{version}/colors/` and `heights/` (the 2D view fetches only
 `colors/`). The color dir is plural — `colors/`, not `color/` (a missed plural was the one real
 port bug).
+
+## Debug overlays (dev builds, 3D only)
+
+Two toggles at the bottom of the POI menu (`PoiType.DebugWireframe` / `DebugTileLevel`, gated by `dev`
+like `areaBound`) call `tileManager.setDebug()`. Wireframe draws terrain patches as lines (grid density
+per LOD, skirts). Tile level colours each patch (flat, texture off) by `ActiveTile.dataZ` (`TILE_LEVEL_COLORS`, `debugTint.ts`);
+each patch footprint is outlined (white, red for a crop); a patch that is a crop of a coarser ancestor (`dataZ < z`) is darker, so stand-ins while tiles load
+are visible. They only change materials, never the tile set.

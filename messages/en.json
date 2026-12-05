@@ -346,7 +346,11 @@
       "area": "Area names",
       "area_desc": "Display area names across the map",
       "area_bound": "Show boundaries",
-      "area_bound_desc": "Draw area boundary outlines (debug)"
+      "area_bound_desc": "Draw area boundary outlines (debug)",
+      "debug_wireframe": "Wireframe",
+      "debug_wireframe_desc": "Draw terrain patches as wireframe (debug)",
+      "debug_tile_level": "Tile level",
+      "debug_tile_level_desc": "Colour terrain and outline tiles by zoom; darker/red edge = coarser stand-in (debug)"
     },
     "click_view_3d": "Left click to view in 3D",
     "click_here_view_3d": "Touch here to view in 3D"

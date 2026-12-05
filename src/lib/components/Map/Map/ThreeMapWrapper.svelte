@@ -311,6 +311,13 @@
   });
   $effect(() => {
     if (!three) return;
+    three.tileManager.setDebug({
+      wireframe: mapState.debugWireframe,
+      tileLevel: mapState.debugTileLevel,
+    });
+  });
+  $effect(() => {
+    if (!three) return;
     three.shortcutZones.setZones(shortcutZoneData);
   });
   $effect(() => {

@@ -49,6 +49,8 @@
       shortcutZoneLabels: true,
       areaName: true,
       areaBound: false,
+      debugWireframe: false,
+      debugTileLevel: false,
       jobOnly: false,
       houseVacantOnly: false,
       houseSevereOnly: false,

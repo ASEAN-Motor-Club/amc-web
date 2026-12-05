@@ -18,6 +18,7 @@ import {
   type LoadedTiles,
   type Patch,
 } from './leafCover.ts';
+import { buildEdgeOutline, tileLevelColor } from './debugTint.ts';
 import { createTileLoader, tileKey, type TileData, type TileRequest } from './tileLoader.ts';
 import type { TilesMeta, ActiveTile, LeafTile } from './three-map-types.ts';
 
@@ -37,6 +38,8 @@ export interface TileManager {
   readonly loadVersion: number;
   /** True once every visible leaf is drawn from its own data (nothing left to sharpen). */
   readonly settled: boolean;
+  /** Debug overlays (3D): wireframe terrain and/or a tint by the zoom of each patch's data. */
+  setDebug: (flags: { wireframe: boolean; tileLevel: boolean }) => void;
   /** Frees every cached texture and built geometry/material (GPU resources). */
   dispose: () => void;
 }
@@ -73,10 +76,13 @@ export function createTileManager(
   let descendantKeys = new Set<string>();
   let descendantVersion = -1;
   let settled = false;
+  let debugWireframe = false;
+  let debugTileLevel = false;
 
   function disposeBuilt(key: string): void {
     const b = built.get(key);
     if (!b) return;
+    removeEdge(b.tile.mesh);
     b.tile.geometry?.dispose();
     b.tile.material.dispose();
     built.delete(key);
@@ -139,6 +145,61 @@ export function createTileManager(
 
   // ---------------------------------------------------------------- terrain
 
+  /** Debug footprint outlines, one per patch while the tile level mode is on. */
+  const edges = new Map<THREE.Mesh, THREE.LineSegments>();
+
+  function removeEdge(mesh: THREE.Mesh): void {
+    const edge = edges.get(mesh);
+    if (!edge) return;
+    mesh.remove(edge);
+    edge.geometry.dispose();
+    (edge.material as THREE.Material).dispose();
+    edges.delete(mesh);
+  }
+
+  /** Adds or removes the patch's footprint outline to match the tile level flag. */
+  function syncEdge(tile: ActiveTile): void {
+    if (!debugTileLevel) {
+      removeEdge(tile.mesh);
+      return;
+    }
+    if (edges.has(tile.mesh) || !tile.geometry) return;
+    const { tileSize } = tileWorldRect(meta, tile.z, tile.x, tile.y);
+    // White for a tile's own data, red for a crop standing in for it.
+    const edge = buildEdgeOutline(
+      tile.geometry,
+      tile.dataZ < tile.z ? 0xff2020 : 0xffffff,
+      tileSize,
+    );
+    tile.mesh.add(edge);
+    edges.set(tile.mesh, edge);
+  }
+
+  /** Applies the debug flags to a terrain patch's material (no rebuild needed). */
+  function applyDebug(tile: ActiveTile): void {
+    const material = tile.material;
+    if (!(material instanceof THREE.MeshStandardMaterial)) return;
+    if (material.wireframe !== debugWireframe) {
+      material.wireframe = debugWireframe;
+      material.needsUpdate = true;
+    }
+    // Level colours replace the texture (a multiply on dark terrain is unreadable).
+    const map = debugTileLevel ? null : tile.texture;
+    if (material.map !== map) {
+      material.map = map;
+      material.needsUpdate = true;
+    }
+    // Emissive on a black base: the scene's strong lights would wash a lit colour out.
+    syncEdge(tile);
+    if (debugTileLevel) {
+      tileLevelColor(tile.dataZ, tile.z, material.emissive);
+      material.color.setHex(0x000000);
+    } else {
+      material.emissive.setHex(0x000000);
+      material.color.setHex(0xffffff);
+    }
+  }
+
   function buildTerrainPatch(patch: Patch): Built | undefined {
     const data = loader.get(patch.src);
     if (!data?.rawHeights) return undefined;
@@ -153,11 +214,18 @@ export function createTileManager(
       side: THREE.DoubleSide,
     });
     const mesh = new THREE.Mesh(geometry, material);
-    return {
-      tile: { mesh, geometry, material, texture: data.texture, z: lz, x: lx, y: ly, dataZ: data.z },
-      src: patch.src,
-      crop: patch.src !== tileKey(lz, lx, ly),
+    const tile: ActiveTile = {
+      mesh,
+      geometry,
+      material,
+      texture: data.texture,
+      z: lz,
+      x: lx,
+      y: ly,
+      dataZ: data.z,
     };
+    applyDebug(tile);
+    return { tile, src: patch.src, crop: patch.src !== tileKey(lz, lx, ly) };
   }
 
   function buildFlatPatch(factory: FlatTileFactory, patch: Patch, data: TileData): Built {
@@ -306,6 +374,13 @@ export function createTileManager(
     tileGroup,
     activeTiles,
     updateVisibleTiles,
+    setDebug({ wireframe, tileLevel }) {
+      if (wireframe === debugWireframe && tileLevel === debugTileLevel) return;
+      debugWireframe = wireframe;
+      debugTileLevel = tileLevel;
+      for (const { tile } of built.values()) applyDebug(tile);
+      invalidate();
+    },
     get loadVersion() {
       return loader.version;
     },

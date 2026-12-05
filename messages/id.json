@@ -339,7 +339,11 @@
       "area": "Nama area",
       "area_desc": "Tampilkan nama area di peta",
       "area_bound": "Tampilkan batas",
-      "area_bound_desc": "Gambar garis batas area (debug)"
+      "area_bound_desc": "Gambar garis batas area (debug)",
+      "debug_wireframe": "Wireframe",
+      "debug_wireframe_desc": "Gambar petak medan sebagai wireframe (debug)",
+      "debug_tile_level": "Level tile",
+      "debug_tile_level_desc": "Warnai medan menurut zoom tile; lebih gelap = pengganti kasar (debug)"
     },
     "click_view_3d": "Klik kiri untuk melihat dalam 3D",
     "click_here_view_3d": "Sentuh di sini untuk melihat dalam 3D"

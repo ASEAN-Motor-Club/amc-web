@@ -368,3 +368,10 @@ export const POI_HOUSE_SEVERE: PoiDotStyle = {
   hover: { fill: colorCyan300 },
   selected: { fill: colorCyan600, stroke: colorWhite },
 };
+
+/** Debug "tile level" tint, indexed by the zoom of the data a patch draws (z0 unused). */
+export const TILE_LEVEL_COLORS: readonly number[] = [
+  0xffffff, 0xff4d4d, 0xff9f40, 0xffe14d, 0x5ce65c, 0x4da6ff,
+];
+/** A patch that stands in for its own tile (a crop of a coarser ancestor) is this much darker. */
+export const TILE_LEVEL_CROP_DARKEN = 0.45;

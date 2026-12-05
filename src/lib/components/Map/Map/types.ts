@@ -68,6 +68,10 @@ export interface MapState {
   areaName: boolean;
   /** Debug-only: draw area boundary outlines, only toggleable in dev builds */
   areaBound: boolean;
+  /** Debug-only (3D, dev builds): draw terrain patches as wireframe */
+  debugWireframe: boolean;
+  /** Debug-only (3D, dev builds): tint terrain patches by the zoom of the data they draw */
+  debugTileLevel: boolean;
   jobOnly: boolean;
   houseVacantOnly: boolean;
   /** Houses whose depot is nearly out of stock - mutually exclusive with vacantOnly. */
@@ -96,4 +100,6 @@ export const enum PoiType {
   ShortcutZoneLabels,
   AreaName,
   AreaBound,
+  DebugWireframe,
+  DebugTileLevel,
 }
