@@ -315,6 +315,11 @@ each patch footprint is outlined (white, red for a crop); a patch that is a crop
 are visible. Those two only change materials, never the tile set. Stats shows a bottom-centre overlay
 (`debugStats.ts`): camera position/target/rotation, orbit azimuth/tilt/distance, terrain and frame triangles, draw calls.
 
-Terrain meshes are greedy-merged (`greedyMesh.ts`): only exactly planar cells merge (`===` on the raw 16-bit
-samples, no tolerance), so heights match the unmerged mesh and merged edges stay collinear with finer
-neighbours: the border merges too, no cracks.
+Terrain meshes are built by one pipeline (`tileGeometry.ts`): pick the quads, then build only the vertices they
+and the skirt use. `greedyRects` (`greedyMesh.ts`) merges a rectangle only while every vertex it covers _and the four
+axis neighbours of each_ (what the normals are differenced from) lie exactly on one plane, compared with `===` on the
+raw 16-bit samples: no tolerance. So heights and lighting match the unmerged mesh exactly, merged edges stay
+collinear with finer neighbours (the border merges, no cracks), and skirt quads span runs of an edge whose height and
+gradient are exactly linear (`collinearRuns`). A tile whose samples are all equal is the same pipeline with one quad
+(four corners plus four skirt quads). Crops (bilinear, off the integer lattice) are not merged unless flat. The debug
+outline reads the border from `geometry.userData.outline`.

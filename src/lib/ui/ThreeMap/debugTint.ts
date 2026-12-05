@@ -11,9 +11,9 @@ export function tileLevelColor(dataZ: number, z: number, out: THREE.Color): THRE
 }
 
 /**
- * Debug outline of a terrain patch's footprint: the four border rows of its grid, lifted a little so
- * the line is not buried in the surface. The geometry is `N * N` grid vertices followed by skirt
- * vertices (see `buildTileGeometry`), so `N` follows from the vertex count.
+ * Debug outline of a terrain patch's footprint: its border as built by `buildTileGeometry` (vertex
+ * index pairs in `userData.outline`, one per merged run along each edge), lifted a little so the
+ * line is not buried in the surface.
  */
 export function buildEdgeOutline(
   geometry: THREE.BufferGeometry,
@@ -21,22 +21,10 @@ export function buildEdgeOutline(
   tileSize: number,
 ): THREE.LineSegments {
   const positions = geometry.getAttribute('position');
-  const n = Math.round(Math.sqrt(positions.count + 4) - 2);
+  const pairs = (geometry.userData.outline ?? []) as number[];
   const lift = Math.max(1, tileSize * 0.004);
-  const at = (row: number, col: number): number[] => {
-    const i = row * n + col;
-    return [positions.getX(i), positions.getY(i) + lift, positions.getZ(i)];
-  };
   const out: number[] = [];
-  const segment = (a: number[], b: number[]): void => {
-    out.push(...a, ...b);
-  };
-  for (let i = 0; i < n - 1; i++) {
-    segment(at(0, i), at(0, i + 1));
-    segment(at(n - 1, i), at(n - 1, i + 1));
-    segment(at(i, 0), at(i + 1, 0));
-    segment(at(i, n - 1), at(i + 1, n - 1));
-  }
+  for (const i of pairs) out.push(positions.getX(i), positions.getY(i) + lift, positions.getZ(i));
   const lines = new THREE.BufferGeometry();
   lines.setAttribute('position', new THREE.Float32BufferAttribute(out, 3));
   const material = new THREE.LineBasicMaterial({ color, fog: false });
