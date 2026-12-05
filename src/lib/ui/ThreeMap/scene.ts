@@ -380,10 +380,14 @@ export function createThreeMapScene(
   /** False until the animation loop has run once: the renderer awaits its backend init
    * (WebGPU, or the WebGL2 fallback) before the first frame, and cannot draw earlier. */
   let ready = false;
+  /** Renderer counters reset at the start of every frame, so keep the last frame's totals. */
+  const lastFrame = { triangles: 0, drawCalls: 0 };
 
   function renderNow(): void {
     dirty = false;
     renderer.render(scene, camera);
+    lastFrame.triangles = renderer.info.render.triangles;
+    lastFrame.drawCalls = renderer.info.render.drawCalls;
   }
 
   /** The canvas size and ratio last applied; only a change in them costs a `setSize`. */
@@ -521,8 +525,8 @@ export function createThreeMapScene(
     getRenderStats: () => ({
       terrainTriangles: tileManager.terrainTriangles,
       patches: tileManager.activeTiles.size,
-      frameTriangles: renderer.info.render.triangles,
-      drawCalls: renderer.info.render.drawCalls,
+      frameTriangles: lastFrame.triangles,
+      drawCalls: lastFrame.drawCalls,
     }),
     stepBy: (logStep, anchor) => rig.stepBy(logStep, anchor),
     prepareForSwitch: () => perspectiveRig?.animateToTopDown(SWITCH_GLIDE_S) ?? Promise.resolve(),
