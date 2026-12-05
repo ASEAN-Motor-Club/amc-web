@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Renderer } from 'three/webgpu';
 import { COLOR_MAX_ZOOM, SKIRT_FRACTION, SKIRT_MIN } from './constants.ts';
-import { greedyRects } from './greedyMesh.ts';
+import { collinearRuns, greedyRects } from './greedyMesh.ts';
 import { rawHeightToWorldZMeters } from './heightmap.ts';
 
 // Colour and height tiles are re-baked per game version; the directory name is the cache
@@ -181,11 +181,12 @@ export function buildTileGeometry(
     indices.push(a, c, b, b, c, d);
   }
   for (const edge of edges) {
-    for (let i = 0; i < edge.mainIndices.length - 1; i++) {
-      const m0 = edge.mainIndices[i];
-      const m1 = edge.mainIndices[i + 1];
-      const s0 = edge.base + i;
-      const s1 = edge.base + i + 1;
+    const edgeRaw = edge.mainIndices.map((idx) => gridRaw[idx]);
+    for (const [i0, i1] of collinearRuns(edgeRaw)) {
+      const m0 = edge.mainIndices[i0];
+      const m1 = edge.mainIndices[i1];
+      const s0 = edge.base + i0;
+      const s1 = edge.base + i1;
       indices.push(m0, s0, m1, m1, s0, s1);
     }
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { greedyRects } from './greedyMesh.ts';
+import { collinearRuns, greedyRects } from './greedyMesh.ts';
 
 const N = 44;
 const grid = (f: (row: number, col: number) => number): Float32Array => {
@@ -69,5 +69,28 @@ describe('greedyRects', () => {
         }
       }
     }
+  });
+});
+
+describe('collinearRuns', () => {
+  it('turns a flat or evenly sloped edge into one run', () => {
+    expect(collinearRuns(Array.from({ length: 44 }, () => 7))).toEqual([[0, 43]]);
+    expect(collinearRuns(Array.from({ length: 44 }, (_, i) => 3 * i))).toEqual([[0, 43]]);
+  });
+
+  it('breaks at every change of slope and shares the break vertex', () => {
+    expect(collinearRuns([0, 0, 0, 5, 10, 10])).toEqual([
+      [0, 2],
+      [2, 4],
+      [4, 5],
+    ]);
+  });
+
+  it('covers every segment once', () => {
+    const v = [3, 9, 1, 1, 1, 4, 8, 12, 12];
+    const runs = collinearRuns(v);
+    expect(runs[0][0]).toBe(0);
+    expect(runs[runs.length - 1][1]).toBe(v.length - 1);
+    for (let i = 1; i < runs.length; i++) expect(runs[i][0]).toBe(runs[i - 1][1]);
   });
 });

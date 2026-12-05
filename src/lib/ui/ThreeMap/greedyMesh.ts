@@ -62,3 +62,23 @@ export function greedyRects(heights: ArrayLike<number>, n: number): QuadRect[] {
   }
   return rects;
 }
+
+/**
+ * 1D version for a tile edge: splits `values` (raw samples at equal spacing along the edge) into
+ * runs `[start, end]` of vertex indices over which the values are exactly linear, so a skirt (or any
+ * strip) along the edge needs one quad per run instead of one per sample. Runs share their end
+ * vertices and always span at least one segment.
+ */
+export function collinearRuns(values: ArrayLike<number>): [number, number][] {
+  const runs: [number, number][] = [];
+  const last = values.length - 1;
+  let start = 0;
+  while (start < last) {
+    const step = values[start + 1] - values[start];
+    let end = start + 1;
+    while (end < last && values[end + 1] - values[end] === step) end++;
+    runs.push([start, end]);
+    start = end;
+  }
+  return runs;
+}
