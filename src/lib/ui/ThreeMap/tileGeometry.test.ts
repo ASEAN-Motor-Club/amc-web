@@ -16,6 +16,6 @@ describe('buildTileGeometry greedy merge', () => {
     }
     const smooth = (buildTileGeometry(slope, rect).index?.count ?? 0) / 3;
     const bumpy = (buildTileGeometry(rough, rect).index?.count ?? 0) / 3;
-    expect(smooth).toBeLessThan(bumpy / 4);
+    expect(smooth).toBeLessThan(bumpy / 10);
   });
 });

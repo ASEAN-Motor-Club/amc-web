@@ -315,5 +315,6 @@ each patch footprint is outlined (white, red for a crop); a patch that is a crop
 are visible. Those two only change materials, never the tile set. Stats shows a bottom-centre overlay
 (`debugStats.ts`): camera position/target/rotation, orbit azimuth/tilt/distance, terrain and frame triangles, draw calls.
 
-Terrain meshes are greedy-merged (`greedyMesh.ts`): planar interior cells within `GREEDY_FLAT_EPS_M` become one
-quad; the border ring is never merged so same-zoom edges and skirts still line up. Flat tiles are a single quad.
+Terrain meshes are greedy-merged (`greedyMesh.ts`): only exactly planar cells merge (`===` on the raw 16-bit
+samples, no tolerance), so heights match the unmerged mesh and merged edges stay collinear with finer
+neighbours: the border merges too, no cracks.

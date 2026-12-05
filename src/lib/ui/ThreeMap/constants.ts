@@ -379,6 +379,3 @@ export const TILE_LEVEL_COLORS: readonly number[] = [
 ];
 /** A patch that stands in for its own tile (a crop of a coarser ancestor) is this much darker. */
 export const TILE_LEVEL_CROP_DARKEN = 0.45;
-
-/** Terrain cells merge into one quad while every vertex stays within this many metres of its plane. */
-export const GREEDY_FLAT_EPS_M = 0.3;

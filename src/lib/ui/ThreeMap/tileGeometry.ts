@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Renderer } from 'three/webgpu';
-import { COLOR_MAX_ZOOM, GREEDY_FLAT_EPS_M, SKIRT_FRACTION, SKIRT_MIN } from './constants.ts';
+import { COLOR_MAX_ZOOM, SKIRT_FRACTION, SKIRT_MIN } from './constants.ts';
 import { greedyRects } from './greedyMesh.ts';
 import { rawHeightToWorldZMeters } from './heightmap.ts';
 
@@ -104,23 +104,25 @@ export function buildTileGeometry(
   const baseGradX = new Float32Array(total);
   const baseGradZ = new Float32Array(total);
 
+  const gridRaw = new Float64Array(mainCount);
   const sampleSpacing = source.tileSize / (innerSize - 1);
   const last = haloSize - 1;
 
-  /** Bilinear height at fractional halo coordinates. */
-  function heightAt(hx: number, hy: number): number {
+  /** Bilinear raw sample at fractional halo coordinates (an exact integer on the sample lattice). */
+  function rawAt(hx: number, hy: number): number {
     const cx = Math.min(Math.max(hx, 0), last);
     const cy = Math.min(Math.max(hy, 0), last);
     const x0 = Math.min(Math.floor(cx), last - 1);
     const y0 = Math.min(Math.floor(cy), last - 1);
     const fx = cx - x0;
     const fy = cy - y0;
-    const h00 = rawHeightToWorldZMeters(rawHeights[y0 * haloSize + x0]);
-    const h10 = rawHeightToWorldZMeters(rawHeights[y0 * haloSize + x0 + 1]);
-    const h01 = rawHeightToWorldZMeters(rawHeights[(y0 + 1) * haloSize + x0]);
-    const h11 = rawHeightToWorldZMeters(rawHeights[(y0 + 1) * haloSize + x0 + 1]);
+    const h00 = rawHeights[y0 * haloSize + x0];
+    const h10 = rawHeights[y0 * haloSize + x0 + 1];
+    const h01 = rawHeights[(y0 + 1) * haloSize + x0];
+    const h11 = rawHeights[(y0 + 1) * haloSize + x0 + 1];
     return (h00 * (1 - fx) + h10 * fx) * (1 - fy) + (h01 * (1 - fx) + h11 * fx) * fy;
   }
+  const heightAt = (hx: number, hy: number): number => rawHeightToWorldZMeters(rawAt(hx, hy));
 
   for (let row = 0; row < N; row++) {
     const v = row / (N - 1);
@@ -135,7 +137,8 @@ export function buildTileGeometry(
       const idx = row * N + col;
 
       positions[idx * 3 + 0] = worldX;
-      positions[idx * 3 + 1] = heightAt(hx, hy);
+      gridRaw[idx] = rawAt(hx, hy);
+      positions[idx * 3 + 1] = rawHeightToWorldZMeters(gridRaw[idx]);
       positions[idx * 3 + 2] = worldZ;
       baseGradX[idx] = (heightAt(hx + 1, hy) - heightAt(hx - 1, hy)) / (2 * sampleSpacing);
       baseGradZ[idx] = (heightAt(hx, hy + 1) - heightAt(hx, hy - 1)) / (2 * sampleSpacing);
@@ -170,9 +173,7 @@ export function buildTileGeometry(
   }
 
   const indices: number[] = [];
-  const gridHeights = new Float32Array(mainCount);
-  for (let i = 0; i < mainCount; i++) gridHeights[i] = positions[i * 3 + 1];
-  for (const { row, col, rows, cols } of greedyRects(gridHeights, N, GREEDY_FLAT_EPS_M)) {
+  for (const { row, col, rows, cols } of greedyRects(gridRaw, N)) {
     const a = row * N + col;
     const b = a + cols;
     const c = a + rows * N;
