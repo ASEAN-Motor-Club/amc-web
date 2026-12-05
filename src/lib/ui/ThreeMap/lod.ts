@@ -1,5 +1,10 @@
 import * as THREE from 'three';
-import { LOD_SPLIT_PX, MIN_RENDER_ZOOM, PREFETCH_FRUSTUM_SCALE } from './constants.ts';
+import {
+  CENTRE_LOD_FALLOFF,
+  LOD_SPLIT_PX,
+  MIN_RENDER_ZOOM,
+  PREFETCH_FRUSTUM_SCALE,
+} from './constants.ts';
 import { tileWorldRect } from './heightmap.ts';
 import type { TilesMeta, LeafTile } from './three-map-types.ts';
 
@@ -94,16 +99,19 @@ export function balanceLeaves(leaves: LeafTile[], maxZoom: number): LeafTile[] {
 }
 
 /**
- * Screen-space-error quadtree selection. A node splits while its projected edge exceeds
- * `LOD_SPLIT_PX`, measured from the camera to the node's nearest point - so detail follows distance
- * from the camera, not from the orbit target, and a tilted view gets sharp ground in front and
- * coarse ground at the horizon. The walk runs over a widened frustum and is balanced 2:1; the
- * leaves touching the real frustum are `render`, the rest of the widened set is `prefetch`.
+ * Centre-biased screen-space-error quadtree selection. A node splits while its projected edge
+ * exceeds `LOD_SPLIT_PX`, where its distance is the camera-to-target distance plus
+ * `CENTRE_LOD_FALLOFF` times the node's distance from the orbit `target`: the ground under the
+ * screen centre gets the finest tiles and detail falls off in rings around it (what the user looks
+ * at is sharp whatever the tilt), instead of piling up in the ground nearest the camera. The walk
+ * runs over a widened frustum and is balanced 2:1; the leaves touching the real frustum are
+ * `render`, the rest of the widened set is `prefetch`.
  */
 export function selectLeafTiles(
   camera: THREE.PerspectiveCamera,
   meta: TilesMeta,
   viewHeightPx: number,
+  target: THREE.Vector3,
 ): LodSelection {
   camera.updateMatrixWorld();
   frustumOf(camera, _frustum);
@@ -120,6 +128,7 @@ export function selectLeafTiles(
   const maxY = Math.max(meta.minZ, meta.maxZ, 0);
   const pxPerRad = viewHeightPx / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
   const maxZoom = meta.maxZoom;
+  const cameraToTarget = Math.max(camera.position.distanceTo(target), 1);
 
   const wideLeaves: LeafTile[] = [];
   function visit(z: number, x: number, y: number): void {
@@ -127,7 +136,7 @@ export function selectLeafTiles(
     _box.min.set(worldX0, minY, worldZ0);
     _box.max.set(worldX0 + tileSize, maxY, worldZ0 + tileSize);
     if (!_wideFrustum.intersectsBox(_box)) return;
-    const distance = Math.max(_box.distanceToPoint(camera.position), 1);
+    const distance = cameraToTarget + CENTRE_LOD_FALLOFF * _box.distanceToPoint(target);
     const projected = (tileSize / distance) * pxPerRad;
     if (z >= maxZoom || projected <= LOD_SPLIT_PX) {
       wideLeaves.push([z, x, y]);

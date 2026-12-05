@@ -36,6 +36,8 @@ export interface TileManager {
   updateVisibleTiles: () => void;
   /** Bumps whenever a tile lands or is evicted: the scene re-runs the tile update on a change. */
   readonly loadVersion: number;
+  /** Triangles in the mounted patches (skirts included): the debug readout's terrain count. */
+  readonly terrainTriangles: number;
   /** True once every visible leaf is drawn from its own data (nothing left to sharpen). */
   readonly settled: boolean;
   /** Debug overlays (3D): wireframe terrain and/or a tint by the zoom of each patch's data. */
@@ -247,7 +249,7 @@ export function createTileManager(
   }
 
   function updateTerrain(m: Extract<TileMode, { kind: 'terrain' }>): Patch[] {
-    const { render, prefetch } = selectLeafTiles(m.camera, meta, m.viewHeight());
+    const { render, prefetch } = selectLeafTiles(m.camera, meta, m.viewHeight(), controls.target);
 
     const requests: TileRequest[] = [];
     // The base layer first: some ancestor of everything is always drawable.
@@ -386,6 +388,13 @@ export function createTileManager(
     },
     get settled() {
       return settled;
+    },
+    get terrainTriangles() {
+      let count = 0;
+      for (const tile of activeTiles.values()) {
+        count += (tile.geometry?.index?.count ?? 6) / 3;
+      }
+      return count;
     },
     dispose() {
       loader.dispose();

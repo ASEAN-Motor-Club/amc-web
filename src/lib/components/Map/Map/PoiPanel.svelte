@@ -250,6 +250,13 @@
                   enabled={mapState.debugTileLevel}
                   onclick={() => onToggle(PoiType.DebugTileLevel)}
                 />
+                <PoiItem
+                  dotClass="border-fuchsia-500 bg-fuchsia-500"
+                  label={m['map.poi.debug_stats']()}
+                  desc={m['map.poi.debug_stats_desc']()}
+                  enabled={mapState.debugStats}
+                  onclick={() => onToggle(PoiType.DebugStats)}
+                />
               {/if}
             </div>
           </Card>

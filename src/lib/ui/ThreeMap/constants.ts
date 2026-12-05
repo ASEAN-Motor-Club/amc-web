@@ -104,6 +104,10 @@ export const COLOR_MAX_ZOOM = 5;
 /** A terrain quadtree node splits while its projected edge exceeds this many CSS px
  * (a 256 px colour tile then maps at most ~1.5 texels per px before the finer level takes over). */
 export const LOD_SPLIT_PX = 384;
+/** Centre bias of the LOD: a node's effective distance is the camera-to-target distance plus this
+ * many times its distance from the orbit target, so detail is finest under the screen centre and
+ * falls off in rings (1 = a ring per ~1.75 tile widths of that zoom), not toward the camera. */
+export const CENTRE_LOD_FALLOFF = 1;
 /** The prefetch walk widens the camera's field of view by this factor so tiles load before a pan
  * reaches them. */
 export const PREFETCH_FRUSTUM_SCALE = 1.5;
@@ -375,3 +379,6 @@ export const TILE_LEVEL_COLORS: readonly number[] = [
 ];
 /** A patch that stands in for its own tile (a crop of a coarser ancestor) is this much darker. */
 export const TILE_LEVEL_CROP_DARKEN = 0.45;
+
+/** Terrain cells merge into one quad while every vertex stays within this many metres of its plane. */
+export const GREEDY_FLAT_EPS_M = 0.3;

@@ -72,6 +72,8 @@ export interface MapState {
   debugWireframe: boolean;
   /** Debug-only (3D, dev builds): tint terrain patches by the zoom of the data they draw */
   debugTileLevel: boolean;
+  /** Debug-only (dev builds): camera pose and triangle counts overlay */
+  debugStats: boolean;
   jobOnly: boolean;
   houseVacantOnly: boolean;
   /** Houses whose depot is nearly out of stock - mutually exclusive with vacantOnly. */
@@ -102,4 +104,5 @@ export const enum PoiType {
   AreaBound,
   DebugWireframe,
   DebugTileLevel,
+  DebugStats,
 }

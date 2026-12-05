@@ -111,9 +111,10 @@ immediately after `updateVisibleTiles()` (see `refreshVisibleTiles` in scene.ts)
 
 ## LOD selection (lod.ts)
 
-Screen-space error, not rings around the orbit target: a node splits while its projected edge (distance
-from the camera to the node's nearest point) exceeds `LOD_SPLIT_PX`, so detail follows distance from the
-camera and a tilted view is sharp in front and coarse at the horizon, at any altitude. `balanceLeaves()`
+Centre-biased screen-space error: a node splits while its projected edge exceeds `LOD_SPLIT_PX`, where
+its distance is camera-to-orbit-target plus `CENTRE_LOD_FALLOFF` x the node's distance from the target. The
+ground under the screen centre gets the finest tiles and detail falls off in rings around it, whatever the
+tilt (plain camera-distance error piles detail at the bottom of the screen). `balanceLeaves()`
 then enforces the 2:1 rule. Frustum-culled nodes never render; per-marker coverage logic follows the
 mounted patches (`activeTiles`), not a recomputation of the LOD walk.
 
@@ -307,8 +308,12 @@ port bug).
 
 ## Debug overlays (dev builds, 3D only)
 
-Two toggles at the bottom of the POI menu (`PoiType.DebugWireframe` / `DebugTileLevel`, gated by `dev`
+Three toggles at the bottom of the POI menu (`PoiType.DebugWireframe` / `DebugTileLevel` / `DebugStats`, gated by `dev`
 like `areaBound`) call `tileManager.setDebug()`. Wireframe draws terrain patches as lines (grid density
 per LOD, skirts). Tile level colours each patch (flat, texture off) by `ActiveTile.dataZ` (`TILE_LEVEL_COLORS`, `debugTint.ts`);
 each patch footprint is outlined (white, red for a crop); a patch that is a crop of a coarser ancestor (`dataZ < z`) is darker, so stand-ins while tiles load
-are visible. They only change materials, never the tile set.
+are visible. Those two only change materials, never the tile set. Stats shows a bottom-centre overlay
+(`debugStats.ts`): camera position/target/rotation, orbit azimuth/tilt/distance, terrain and frame triangles, draw calls.
+
+Terrain meshes are greedy-merged (`greedyMesh.ts`): planar interior cells within `GREEDY_FLAT_EPS_M` become one
+quad; the border ring is never merged so same-zoom edges and skirts still line up. Flat tiles are a single quad.

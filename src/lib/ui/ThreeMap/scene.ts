@@ -83,6 +83,13 @@ export interface ThreeMapScene {
   /** Resolves once the first frame has drawn with every visible tile at its own resolution (or
    * after `timeoutMs`), so a cross-fade never starts on a half-loaded map. */
   whenReady: (timeoutMs?: number) => Promise<void>;
+  /** Dev-only debug readout input: mounted-terrain and last-frame triangle counts. */
+  getRenderStats: () => {
+    terrainTriangles: number;
+    patches: number;
+    frameTriangles: number;
+    drawCalls: number;
+  };
   /** Schedules a render. The scene draws only when something changed (camera moved,
    * tiles swapped, a buffer was written...), so anything that mutates scene state from
    * outside - a track editor adding a gate, say - must call this afterwards. */
@@ -511,6 +518,12 @@ export function createThreeMapScene(
       return () => frameCallbacks.delete(fn);
     },
     selectionPan,
+    getRenderStats: () => ({
+      terrainTriangles: tileManager.terrainTriangles,
+      patches: tileManager.activeTiles.size,
+      frameTriangles: renderer.info.render.triangles,
+      drawCalls: renderer.info.render.drawCalls,
+    }),
     stepBy: (logStep, anchor) => rig.stepBy(logStep, anchor),
     prepareForSwitch: () => perspectiveRig?.animateToTopDown(SWITCH_GLIDE_S) ?? Promise.resolve(),
     whenReady(timeoutMs = 2500) {

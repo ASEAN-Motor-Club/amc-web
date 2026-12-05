@@ -51,6 +51,7 @@
       areaBound: false,
       debugWireframe: false,
       debugTileLevel: false,
+      debugStats: false,
       jobOnly: false,
       houseVacantOnly: false,
       houseSevereOnly: false,

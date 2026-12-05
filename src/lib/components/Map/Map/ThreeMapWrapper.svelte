@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { dev } from '$app/env';
   import * as THREE from 'three';
   import type { DeliveryJob, DepotData, HouseData } from '#lib/api/types.ts';
   import { hasSevereDepot } from '#lib/api/depot.ts';
@@ -37,6 +38,7 @@
   } from '#lib/ui/ThreeMap/constants.ts';
   import { TILES_META } from '#lib/ui/ThreeMap/heightmap.ts';
   import { gameCoordToWorld, worldXZToGamePlane } from '#lib/ui/ThreeMap/coords.ts';
+  import { formatDebugStats } from '#lib/ui/ThreeMap/debugStats.ts';
   import type { MapViewState } from '#lib/ui/ThreeMap/view.ts';
   import { PoiState } from '#lib/ui/ThreeMap/poi.ts';
   import type { PoiMarker, PoiInput } from '#lib/ui/ThreeMap/poiManager.ts';
@@ -308,6 +310,31 @@
   $effect(() => {
     if (!three) return;
     three.areaBounds.setVisible(mapState.areaBound);
+  });
+  // Dev-only readout: camera pose and triangle counts, refreshed a few times a second while the
+  // map draws (an idle map issues no frames, so the text is simply left as it was).
+  let debugText = $state('');
+  $effect(() => {
+    const scene = three;
+    if (!dev || !scene || !mapState.debugStats) {
+      debugText = '';
+      return;
+    }
+    const read = (): string =>
+      formatDebugStats({
+        position: scene.camera.position,
+        target: scene.controls.target,
+        rotation: scene.camera.rotation,
+        ...scene.getRenderStats(),
+      });
+    debugText = read();
+    let last = 0;
+    return scene.onFrame(() => {
+      const now = performance.now();
+      if (now - last < 250) return;
+      last = now;
+      debugText = read();
+    });
   });
   $effect(() => {
     if (!three) return;
@@ -745,6 +772,11 @@
     class={twMerge('absolute top-0 left-0 h-full w-screen', clsx(propsClass))}
     bind:this={container}
   ></div>
+  {#if dev && debugText}
+    <pre
+      class="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-md bg-gray-900/70 px-3 py-2 font-mono text-xs whitespace-pre text-text-dark"
+      aria-hidden="true">{debugText}</pre>
+  {/if}
   {#if !pipActive}
     <div class="absolute right-4 bottom-4 flex flex-col items-end gap-2">
       {#if isOrtho && enterPip && pipSupported}

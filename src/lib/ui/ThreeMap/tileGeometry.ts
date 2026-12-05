@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Renderer } from 'three/webgpu';
-import { COLOR_MAX_ZOOM, SKIRT_FRACTION, SKIRT_MIN } from './constants.ts';
+import { COLOR_MAX_ZOOM, GREEDY_FLAT_EPS_M, SKIRT_FRACTION, SKIRT_MIN } from './constants.ts';
+import { greedyRects } from './greedyMesh.ts';
 import { rawHeightToWorldZMeters } from './heightmap.ts';
 
 // Colour and height tiles are re-baked per game version; the directory name is the cache
@@ -169,14 +170,14 @@ export function buildTileGeometry(
   }
 
   const indices: number[] = [];
-  for (let row = 0; row < N - 1; row++) {
-    for (let col = 0; col < N - 1; col++) {
-      const a = row * N + col;
-      const b = a + 1;
-      const c = a + N;
-      const d = c + 1;
-      indices.push(a, c, b, b, c, d);
-    }
+  const gridHeights = new Float32Array(mainCount);
+  for (let i = 0; i < mainCount; i++) gridHeights[i] = positions[i * 3 + 1];
+  for (const { row, col, rows, cols } of greedyRects(gridHeights, N, GREEDY_FLAT_EPS_M)) {
+    const a = row * N + col;
+    const b = a + cols;
+    const c = a + rows * N;
+    const d = c + cols;
+    indices.push(a, c, b, b, c, d);
   }
   for (const edge of edges) {
     for (let i = 0; i < edge.mainIndices.length - 1; i++) {

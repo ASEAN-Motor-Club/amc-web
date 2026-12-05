@@ -34,25 +34,55 @@ function groundDistance(leaf: LeafTile, x: number, z: number): number {
 }
 
 describe('selectLeafTiles', () => {
+  const origin = new THREE.Vector3(0, 0, 0);
+
   it('uses only coarse tiles for a top-down view of the whole map', () => {
-    const { render } = selectLeafTiles(camera([0, 40_000, 0.01], [0, 0, 0]), meta, 700);
+    const { render } = selectLeafTiles(camera([0, 40_000, 0.01], [0, 0, 0]), meta, 700, origin);
     expect(render.length).toBeGreaterThan(0);
     expect(Math.max(...render.map(([z]) => z))).toBeLessThanOrEqual(2);
   });
 
-  it('gets finer tiles near the camera than at the horizon when tilted', () => {
+  it('is finest under the orbit target and coarser farther from it, not toward the camera', () => {
+    // Tilted camera south of the target, looking north at it: the ground nearest the camera is
+    // closer to the camera than the target is, but must NOT be finer than the target's.
     const cam = camera([0, 600, 2_500], [0, 0, 0]);
-    const { render } = selectLeafTiles(cam, meta, 700);
-    const near = render.filter((l) => groundDistance(l, 0, 2_500) < 800);
-    const far = render.filter((l) => groundDistance(l, 0, 2_500) > 5_000);
-    expect(near.length).toBeGreaterThan(0);
-    expect(far.length).toBeGreaterThan(0);
-    expect(Math.min(...near.map(([z]) => -z))).toBeLessThan(Math.max(...far.map(([z]) => -z)));
-    expect(Math.max(...near.map(([z]) => z))).toBeGreaterThan(Math.max(...far.map(([z]) => z)));
+    const { render } = selectLeafTiles(cam, meta, 700, origin);
+    const zAt = (x: number, z: number): number => {
+      let best = -1;
+      for (const leaf of render) {
+        const r = tileWorldRect(meta, leaf[0], leaf[1], leaf[2]);
+        if (
+          x >= r.worldX0 &&
+          x <= r.worldX0 + r.tileSize &&
+          z >= r.worldZ0 &&
+          z <= r.worldZ0 + r.tileSize
+        ) {
+          best = Math.max(best, leaf[0]);
+        }
+      }
+      return best;
+    };
+    const atTarget = zAt(0, 0);
+    expect(atTarget).toBeGreaterThanOrEqual(0);
+    expect(atTarget).toBeGreaterThanOrEqual(zAt(0, 2_000)); // near the camera: never finer
+    expect(atTarget).toBeGreaterThan(zAt(0, -6_000)); // far side
+  });
+
+  it('keeps the finest level ringed around the target in every direction', () => {
+    const { render } = selectLeafTiles(camera([0, 900, 1_800], [0, 0, 0]), meta, 700, origin);
+    const finest = Math.max(...render.map(([z]) => z));
+    const rings = render.filter(([z]) => z === finest);
+    // the finest leaves sit close to the target, none far from it
+    for (const leaf of rings) expect(groundDistance(leaf, 0, 0)).toBeLessThan(3_000);
   });
 
   it('puts tiles outside the real frustum in prefetch only', () => {
-    const { render, prefetch } = selectLeafTiles(camera([0, 800, 1_500], [0, 0, 0]), meta, 700);
+    const { render, prefetch } = selectLeafTiles(
+      camera([0, 800, 1_500], [0, 0, 0]),
+      meta,
+      700,
+      origin,
+    );
     const keys = new Set(render.map((l) => l.join('_')));
     expect(prefetch.length).toBeGreaterThan(0);
     for (const l of prefetch) expect(keys.has(l.join('_'))).toBe(false);

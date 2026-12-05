@@ -77,6 +77,7 @@
     areaBound: false,
     debugWireframe: false,
     debugTileLevel: false,
+    debugStats: false,
     jobOnly: false,
     houseVacantOnly: false,
     houseSevereOnly: false,
@@ -298,6 +299,9 @@
         break;
       case PoiType.DebugTileLevel:
         mapState.debugTileLevel = !mapState.debugTileLevel;
+        break;
+      case PoiType.DebugStats:
+        mapState.debugStats = !mapState.debugStats;
         break;
     }
   };
