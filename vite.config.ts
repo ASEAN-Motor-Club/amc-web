@@ -54,6 +54,20 @@ export default defineConfig(({ mode }) => {
       exclude: ['monaco-editor'],
     },
     server: {
+      // Chokidar stats every file it watches, and on Windows that crawl is most of a cold start.
+      // These trees are build output or tool state the dev server never reads from.
+      watch: {
+        ignored: [
+          '**/build/**',
+          '**/storybook-static/**',
+          '**/.svelte-kit/output/**',
+          // bin/Release stays watched: the `pakop` package resolves into it.
+          '**/wasm/pakop/bin/Debug/**',
+          '**/wasm/pakop/obj/**',
+          '**/graphify-out/**',
+          '**/.vitest/**',
+        ],
+      },
       fs: {
         allow: ['wasm'],
       },
