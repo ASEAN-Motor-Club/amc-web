@@ -104,8 +104,12 @@ only sharpens its own square. Crops are disposed when they leave the screen; rea
 until their data is evicted. 2D (flat) keeps its exact-cover rule: translucent quads must not overlap.
 
 Skirts hide the seams between patches of
-different zoom and all end at one flat floor, `meta.minZ - SKIRT_FLOOR_MARGIN` (not a per-tile depth: tiles of
-different zoom would end at different heights and stair-step along the map edge); the quadtree is balanced 2:1 so those seams are at most one level apart. `ActiveTile`
+different zoom. Every skirt ends at one flat floor, `meta.minZ - SKIRT_FLOOR_MARGIN` (a per-tile depth would
+stair-step along the map edge). A skirt on a seam between tiles is wound to face out of the tile and leans outward under
+the neighbour, `SKIRT_FLARE` metres per metre of drop over its first `SKIRT_KNEE` metres, then hangs vertically: a ray
+slipping through a hairline T-junction gap lands on a lit face instead of grazing a wall (dark, back-facing) - do not
+make it a plain vertical drop, and do not lean it the full depth (it pokes slabs out past steep coasts). Skirts on the map
+border (`SkirtSpec.bounds`) stay one vertical wall. The quadtree is balanced 2:1 so those seams are at most one level apart. `ActiveTile`
 has `z/x/y` (the footprint) and `dataZ` (the zoom of the data drawn): tier gates (resident dots, area
 names) key off `dataZ`. Whatever changes tile-tick ordering must keep `poiManager.syncCovers()` running
 immediately after `updateVisibleTiles()` (see `refreshVisibleTiles` in scene.ts).

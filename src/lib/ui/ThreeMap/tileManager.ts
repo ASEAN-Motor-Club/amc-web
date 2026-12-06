@@ -1,7 +1,13 @@
 import * as THREE from 'three';
 import type { Renderer } from 'three/webgpu';
 import type { MapControls } from './cameraRig.ts';
-import { BASE_PRELOAD_ZOOM, MIN_RENDER_ZOOM, SKIRT_FLOOR_MARGIN } from './constants.ts';
+import {
+  BASE_PRELOAD_ZOOM,
+  MIN_RENDER_ZOOM,
+  SKIRT_FLARE,
+  SKIRT_FLOOR_MARGIN,
+  SKIRT_KNEE,
+} from './constants.ts';
 import {
   createFlatTileFactory,
   flatTileZoom,
@@ -208,12 +214,12 @@ export function createTileManager(
     const [lz, lx, ly] = patch.leaf;
     const leafRect = tileWorldRect(meta, lz, lx, ly);
     const srcRect = tileWorldRect(meta, data.z, data.x, data.y);
-    const geometry = buildTileGeometry(
-      data.rawHeights,
-      leafRect,
-      srcRect,
-      meta.minZ - SKIRT_FLOOR_MARGIN,
-    );
+    const geometry = buildTileGeometry(data.rawHeights, leafRect, srcRect, {
+      floorY: meta.minZ - SKIRT_FLOOR_MARGIN,
+      flare: SKIRT_FLARE,
+      knee: SKIRT_KNEE,
+      bounds: tileWorldRect(meta, 0, 0, 0),
+    });
     const material = new THREE.MeshStandardMaterial({
       map: data.texture,
       roughness: 0.95,

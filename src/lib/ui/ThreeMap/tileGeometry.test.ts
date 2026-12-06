@@ -8,6 +8,22 @@ const SIZE = 1000;
 const rect = { worldX0: 5000, worldZ0: 7000, tileSize: SIZE };
 const SPACING = SIZE / (N - 1);
 const FLOOR = -400;
+const FLARE = 1.5;
+const KNEE = 25;
+interface Rect {
+  worldX0: number;
+  worldZ0: number;
+  tileSize: number;
+}
+/** A map with `rect` well inside it: every edge of the tile is a seam to a neighbour. */
+const seams = {
+  floorY: FLOOR,
+  flare: FLARE,
+  knee: KNEE,
+  bounds: { worldX0: 0, worldZ0: 0, tileSize: 20000 },
+};
+/** The tile is the whole map: every edge is on the map border. */
+const border = (leaf: Rect) => ({ floorY: FLOOR, flare: FLARE, knee: KNEE, bounds: leaf });
 
 /** Halo tile of `f(row, col)` in raw units, rows/cols counted from the halo corner. */
 const tile = (f: (row: number, col: number) => number): Uint16Array => {
@@ -55,7 +71,7 @@ function gridTriangles(geometry: ReturnType<typeof buildTileGeometry>) {
 describe('buildTileGeometry', () => {
   it('matches the unmerged surface and lighting at every grid vertex', () => {
     const raw = mixed;
-    const geometry = buildTileGeometry(raw, rect, rect, FLOOR);
+    const geometry = buildTileGeometry(raw, rect, rect, border(rect));
     const position = geometry.getAttribute('position');
     const normal = geometry.getAttribute('normal');
     const covered = new Uint8Array(N * N);
@@ -89,8 +105,8 @@ describe('buildTileGeometry', () => {
   it('draws smooth ground with far fewer triangles than rough ground', () => {
     const slope = tile((_r, c) => 30000 + c * 4);
     const rough = tile((r, c) => 30000 + ((r * 7 + c * 13) % 5) * 800);
-    const smooth = (buildTileGeometry(slope, rect, rect, FLOOR).index?.count ?? 0) / 3;
-    const bumpy = (buildTileGeometry(rough, rect, rect, FLOOR).index?.count ?? 0) / 3;
+    const smooth = (buildTileGeometry(slope, rect, rect, border(rect)).index?.count ?? 0) / 3;
+    const bumpy = (buildTileGeometry(rough, rect, rect, border(rect)).index?.count ?? 0) / 3;
     expect(smooth).toBeLessThan(bumpy / 50);
   });
 
@@ -99,7 +115,7 @@ describe('buildTileGeometry', () => {
       tile(() => 32768),
       rect,
       rect,
-      FLOOR,
+      border(rect),
     );
     expect(geometry.getAttribute('position').count).toBe(12);
     expect((geometry.index?.count ?? 0) / 3).toBe(2 + 4 * 2);
@@ -110,7 +126,7 @@ describe('buildTileGeometry', () => {
       tile(() => 32768),
       rect,
       rect,
-      FLOOR,
+      border(rect),
     ).userData.outline as number[];
     expect(outline).toHaveLength(8); // one run per edge, two vertex indices each
   });
@@ -121,31 +137,78 @@ describe('buildTileGeometry', () => {
       tile(() => 32768),
       half,
       rect,
-      FLOOR,
+      border(half),
     );
     expect(flatCrop.getAttribute('position').count).toBe(12);
-    const roughCrop = buildTileGeometry(mixed, half, rect, FLOOR);
+    const roughCrop = buildTileGeometry(mixed, half, rect, border(half));
     expect((roughCrop.index?.count ?? 0) / 3).toBeGreaterThan(2 * (N - 1) * (N - 1));
   });
 
   it('ends every skirt at the one shared floor, whatever the tile size', () => {
     const half = { worldX0: 5000, worldZ0: 7000, tileSize: SIZE / 2 };
     const tall = { worldX0: 0, worldZ0: 0, tileSize: SIZE * 8 };
-    for (const [raw, leaf, source] of [
-      [tile(() => 32768), rect, rect],
-      [mixed, rect, rect],
-      [mixed, half, rect],
-      [mixed, tall, tall],
+    for (const [raw, leaf, source, spec] of [
+      [tile(() => 32768), rect, rect, border(rect)],
+      [mixed, rect, rect, seams],
+      [mixed, half, rect, seams],
+      [mixed, tall, tall, border(tall)],
     ] as const) {
-      const geometry = buildTileGeometry(raw, leaf, source, FLOOR);
+      const geometry = buildTileGeometry(raw, leaf, source, spec);
       const position = geometry.getAttribute('position');
       const ys = Array.from({ length: position.count }, (_, i) => position.getY(i));
       expect(Math.min(...ys)).toBe(FLOOR);
-      // Floor vertices are exactly those hanging under the edge: one per skirt run end, all at FLOOR.
-      const atFloor = ys.filter((y) => y === FLOOR).length;
-      expect(atFloor).toBeGreaterThanOrEqual(8);
-      expect(ys.filter((y) => y < FLOOR + 1e-6 && y !== FLOOR)).toHaveLength(0);
+      expect(ys.filter((y) => y === FLOOR).length).toBeGreaterThanOrEqual(8);
       expect(Math.max(...ys)).toBeGreaterThan(FLOOR);
     }
+  });
+
+  it('winds every skirt wall to face out of the tile on all four edges', () => {
+    const geometry = buildTileGeometry(mixed, rect, rect, border(rect));
+    const position = geometry.getAttribute('position');
+    const index = geometry.index?.array ?? [];
+    const cx = rect.worldX0 + SIZE / 2;
+    const cz = rect.worldZ0 + SIZE / 2;
+    let walls = 0;
+    for (let i = 0; i < index.length; i += 3) {
+      const [a, b, c] = [index[i], index[i + 1], index[i + 2]];
+      const p = (v: number): number[] => [position.getX(v), position.getY(v), position.getZ(v)];
+      const [pa, pb, pc] = [p(a), p(b), p(c)];
+      const e1 = pb.map((v, k) => v - pa[k]);
+      const e2 = pc.map((v, k) => v - pa[k]);
+      const n = [
+        e1[1] * e2[2] - e1[2] * e2[1],
+        e1[2] * e2[0] - e1[0] * e2[2],
+        e1[0] * e2[1] - e1[1] * e2[0],
+      ];
+      if (Math.hypot(n[0], n[2]) < 1e-9 * Math.hypot(...n) || Math.hypot(...n) === 0) continue;
+      if (Math.abs(n[1]) > 1e-9 * Math.hypot(...n)) continue; // not a vertical wall
+      walls++;
+      const mid = [(pa[0] + pb[0] + pc[0]) / 3 - cx, (pa[2] + pb[2] + pc[2]) / 3 - cz];
+      expect(n[0] * mid[0] + n[2] * mid[1]).toBeGreaterThan(0);
+    }
+    expect(walls).toBeGreaterThanOrEqual(8);
+  });
+
+  it('leans seam skirts outward under the neighbour, over the knee only, and keeps map-border skirts vertical', () => {
+    const flat = tile(() => 32768);
+    const extent = (spec: typeof seams, pick: 'x' | 'z') => {
+      const position = buildTileGeometry(flat, rect, rect, spec).getAttribute('position');
+      const values = Array.from({ length: position.count }, (_, i) =>
+        pick === 'x' ? position.getX(i) : position.getZ(i),
+      );
+      return [Math.min(...values), Math.max(...values)];
+    };
+    const lean = KNEE * FLARE;
+    expect(extent(seams, 'x')).toEqual([rect.worldX0 - lean, rect.worldX0 + SIZE + lean]);
+    expect(extent(seams, 'z')).toEqual([rect.worldZ0 - lean, rect.worldZ0 + SIZE + lean]);
+    expect(extent(border(rect), 'x')).toEqual([rect.worldX0, rect.worldX0 + SIZE]);
+    expect(extent(border(rect), 'z')).toEqual([rect.worldZ0, rect.worldZ0 + SIZE]);
+    // Seam skirt: 4 corners + (knee and floor vertex per run end) on 4 edges; border: floor vertex only.
+    expect(buildTileGeometry(flat, rect, rect, seams).getAttribute('position').count).toBe(
+      4 + 4 * 2 * 2,
+    );
+    expect(buildTileGeometry(flat, rect, rect, border(rect)).getAttribute('position').count).toBe(
+      4 + 4 * 2,
+    );
   });
 });

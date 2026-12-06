@@ -74,6 +74,18 @@ export interface WorldRect {
   tileSize: number;
 }
 
+/** How a tile's skirt hangs. */
+export interface SkirtSpec {
+  /** World height every skirt ends at (below the lowest terrain), so all tiles share one floor. */
+  floorY: number;
+  /** Metres a seam skirt leans outward per metre of drop; 0 is a vertical wall. */
+  flare: number;
+  /** The lean runs over this many metres of drop, then the skirt hangs straight down. */
+  knee: number;
+  /** The whole map: edges on its border stay vertical (nothing lies beyond them to lean under). */
+  bounds: WorldRect;
+}
+
 /**
  * Terrain patch over `leaf`, sampled from the height tile `raw` that covers `source` (the same
  * rect for a real tile; an ancestor's larger rect for a crop). A crop resamples the ancestor's
@@ -91,8 +103,7 @@ export function buildTileGeometry(
   rawHeights: Uint16Array,
   leaf: WorldRect,
   source: WorldRect,
-  /** World height every skirt ends at (below the lowest terrain), so all tiles share one floor. */
-  skirtFloorY: number,
+  skirt: SkirtSpec,
 ): THREE.BufferGeometry {
   const haloSize = Math.round(Math.sqrt(rawHeights.length));
   if (haloSize * haloSize !== rawHeights.length) {
@@ -161,7 +172,7 @@ export function buildTileGeometry(
   }
 
   // 2. Only the vertices they need.
-  const capacity = N * N + 4 * N;
+  const capacity = N * N + 8 * N;
   const positions = new Float32Array(capacity * 3);
   const uvs = new Float32Array(capacity * 2);
   const gradX = new Float32Array(capacity);
@@ -206,8 +217,22 @@ export function buildTileGeometry(
     (i) => [i, 0],
     (i) => [i, N - 1],
   ];
+  // Outward direction (x, z) of each edge, and whether it lies on the map border.
+  const BORDER = 1e-6;
+  const east = leaf.worldX0 + leaf.tileSize;
+  const south = leaf.worldZ0 + leaf.tileSize;
+  const outward: [number, number, boolean][] = [
+    [0, -1, leaf.worldZ0 <= skirt.bounds.worldZ0 + BORDER],
+    [0, 1, south >= skirt.bounds.worldZ0 + skirt.bounds.tileSize - BORDER],
+    [-1, 0, leaf.worldX0 <= skirt.bounds.worldX0 + BORDER],
+    [1, 0, east >= skirt.bounds.worldX0 + skirt.bounds.tileSize - BORDER],
+  ];
   const outline: number[] = [];
-  for (const cell of edgeCells) {
+  // The first two edges (north row, then south row) and the last two (west, east column) run in
+  // +x / +z; the north and east walls would then face into the tile, so they are wound the other way.
+  const inward = [true, false, false, true];
+  for (const [edgeIndex, cell] of edgeCells.entries()) {
+    const [dirX, dirZ, onBorder] = outward[edgeIndex];
     let runs: [number, number][] = [[0, N - 1]];
     if (!flat) {
       const raw: number[] = [];
@@ -223,28 +248,55 @@ export function buildTileGeometry(
       }
       runs = collinearRuns(raw, gx, gz);
     }
-    const skirtOf = new Map<number, number>();
-    const skirtVertex = (m: number): number => {
-      let s = skirtOf.get(m);
-      if (s === undefined) {
-        s = count++;
-        skirtOf.set(m, s);
-        positions[s * 3 + 0] = positions[m * 3 + 0];
-        positions[s * 3 + 1] = skirtFloorY;
-        positions[s * 3 + 2] = positions[m * 3 + 2];
-        gradX[s] = gradX[m];
-        gradZ[s] = gradZ[m];
-        uvs[s * 2 + 0] = uvs[m * 2 + 0];
-        uvs[s * 2 + 1] = uvs[m * 2 + 1];
+    // Per main vertex: [knee, floor] skirt vertices. The knee leans out; the floor hangs under it.
+    const skirtOf = new Map<number, [number, number]>();
+    const copyAttributes = (to: number, from: number, x: number, y: number, z: number): void => {
+      positions[to * 3 + 0] = x;
+      positions[to * 3 + 1] = y;
+      positions[to * 3 + 2] = z;
+      gradX[to] = gradX[from];
+      gradZ[to] = gradZ[from];
+      uvs[to * 2 + 0] = uvs[from * 2 + 0];
+      uvs[to * 2 + 1] = uvs[from * 2 + 1];
+    };
+    const skirtVertices = (m: number): [number, number] => {
+      let pair = skirtOf.get(m);
+      if (pair === undefined) {
+        const x = positions[m * 3 + 0];
+        const y = positions[m * 3 + 1];
+        const z = positions[m * 3 + 2];
+        const kneeDrop = onBorder ? 0 : Math.min(skirt.knee, y - skirt.floorY);
+        const lean = kneeDrop * skirt.flare;
+        // A border skirt has no lean, so no knee: it is one wall from the edge to the floor.
+        let knee = -1;
+        if (!onBorder) {
+          knee = count++;
+          copyAttributes(knee, m, x + dirX * lean, y - kneeDrop, z + dirZ * lean);
+        }
+        const floor = count++;
+        copyAttributes(floor, m, x + dirX * lean, skirt.floorY, z + dirZ * lean);
+        pair = [knee, floor];
+        skirtOf.set(m, pair);
       }
-      return s;
+      return pair;
+    };
+    /** A quad between two rows of vertices, wound so its front faces out of the tile. */
+    const strip = (a0: number, a1: number, b0: number, b1: number): void => {
+      if (inward[edgeIndex]) indices.push(a0, a1, b0, a1, b1, b0);
+      else indices.push(a0, b0, a1, a1, b0, b1);
     };
     for (const [i0, i1] of runs) {
       const m0 = mainVertex(...cell(i0));
       const m1 = mainVertex(...cell(i1));
-      const s0 = skirtVertex(m0);
-      const s1 = skirtVertex(m1);
-      indices.push(m0, s0, m1, m1, s0, s1);
+      const [k0, f0] = skirtVertices(m0);
+      const [k1, f1] = skirtVertices(m1);
+      if (onBorder) {
+        // Nothing lies beyond the map edge to lean under: one vertical wall to the floor.
+        strip(m0, m1, f0, f1);
+      } else {
+        strip(m0, m1, k0, k1);
+        strip(k0, k1, f0, f1);
+      }
       outline.push(m0, m1);
     }
   }

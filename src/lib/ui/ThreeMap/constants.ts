@@ -125,6 +125,12 @@ export const LOOK_UP_ANGLE_NEAR_DEG = 90;
 /** Every skirt ends at one flat floor this far (metres) below the lowest terrain, so the map edge
  * is a level block whatever the zoom of the tiles along it. */
 export const SKIRT_FLOOR_MARGIN = 50;
+/** A skirt on a seam between tiles leans outward under the neighbour by this many metres per metre
+ * of drop, but only over its first `SKIRT_KNEE` metres, then hangs vertically to the floor. The lean
+ * puts a lit face under any hairline gap so a ray slipping through lands on it instead of grazing
+ * the seam; keeping it short stops it poking out past a steep coast. Map-border skirts stay vertical. */
+export const SKIRT_FLARE = 1.5;
+export const SKIRT_KNEE = 25;
 /** Dynamic near plane: this fraction of the camera's height above the ground, clamped. */
 export const NEAR_PLANE_ALTITUDE_FRACTION = 0.15;
 export const NEAR_PLANE_MIN = 2;
