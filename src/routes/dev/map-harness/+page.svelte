@@ -47,6 +47,7 @@
       teleportLabels: true,
       shortcutZone: true,
       shortcutZoneLabels: true,
+      road: true,
       areaName: true,
       areaBound: false,
       debugWireframe: false,

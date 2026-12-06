@@ -84,6 +84,8 @@ export interface SkirtSpec {
   knee: number;
   /** The whole map: edges on its border stay vertical (nothing lies beyond them to lean under). */
   bounds: WorldRect;
+  /** Which edges (north, south, west, east) lean; the rest hang vertically. Default: all. */
+  lean?: readonly boolean[];
 }
 
 /**
@@ -232,7 +234,9 @@ export function buildTileGeometry(
   // +x / +z; the north and east walls would then face into the tile, so they are wound the other way.
   const inward = [true, false, false, true];
   for (const [edgeIndex, cell] of edgeCells.entries()) {
-    const [dirX, dirZ, onBorder] = outward[edgeIndex];
+    const [dirX, dirZ, border] = outward[edgeIndex];
+    // A vertical wall on the map border and on seams to a patch with the very same edge.
+    const onBorder = border || !(skirt.lean?.[edgeIndex] ?? true);
     let runs: [number, number][] = [[0, N - 1]];
     if (!flat) {
       const raw: number[] = [];

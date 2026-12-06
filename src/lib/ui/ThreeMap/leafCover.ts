@@ -7,7 +7,34 @@ export interface Patch {
   key: string;
   leaf: LeafTile;
   src: string;
+  /** Per edge (north, south, west, east): does the neighbour across it draw a different mesh
+   * along it (another leaf zoom or data zoom, or none)? Only those seams lean their skirt. */
+  lean?: SeamLean;
 }
+
+export type SeamLean = readonly [north: boolean, south: boolean, west: boolean, east: boolean];
+
+/**
+ * Marks each patch's edges that border a patch of another zoom (leaf or data) and folds the marks
+ * into its key, so a patch is rebuilt when a neighbour's level changes. Two patches of one leaf
+ * zoom drawn from data of one zoom share their edge vertices exactly: no crack to cover, and a
+ * leaning skirt there only pokes out above ground that falls away faster than its lean.
+ */
+export function markSeams(patches: Patch[]): Patch[] {
+  const dataZoom = new Map(
+    patches.map((p) => [tileKey(...p.leaf), Number(p.src.split('_')[0])] as const),
+  );
+  return patches.map((patch) => {
+    const [z, x, y] = patch.leaf;
+    const own = dataZoom.get(tileKey(z, x, y));
+    const across = (dx: number, dy: number) => dataZoom.get(tileKey(z, x + dx, y + dy)) !== own;
+    const lean: SeamLean = [across(0, -1), across(0, 1), across(-1, 0), across(1, 0)];
+    return { ...patch, key: `${patch.key}|${lean.map(Number).join('')}`, lean };
+  });
+}
+
+/** A patch key without its seam marks: the same leaf drawn from the same data. */
+export const patchBase = (key: string): string => key.split('|')[0];
 
 export interface LoadedTiles {
   /** Is this tile's data loaded? */

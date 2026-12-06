@@ -17,6 +17,7 @@ const mapState: MapState = {
   teleportLabels: false,
   shortcutZone: false,
   shortcutZoneLabels: false,
+  road: false,
   areaName: false,
   areaBound: false,
   debugWireframe: false,

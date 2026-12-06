@@ -128,7 +128,10 @@ export const SKIRT_FLOOR_MARGIN = 50;
 /** A skirt on a seam between tiles leans outward under the neighbour by this many metres per metre
  * of drop, but only over its first `SKIRT_KNEE` metres, then hangs vertically to the floor. The lean
  * puts a lit face under any hairline gap so a ray slipping through lands on it instead of grazing
- * the seam; keeping it short stops it poking out past a steep coast. Map-border skirts stay vertical. */
+ * the seam. Only seams to a patch of another zoom lean (`markSeams`): wherever the neighbour's
+ * ground falls away faster than the lean, the leaning part shows above it as a slab of stretched
+ * edge texels, and between patches of one zoom there is no crack to cover. Map-border skirts and
+ * same-zoom seams hang vertically. */
 export const SKIRT_FLARE = 1.5;
 export const SKIRT_KNEE = 25;
 /** Dynamic near plane: this fraction of the camera's height above the ground, clamped. */
@@ -192,6 +195,49 @@ export const AREA_NAME_TIERS: { minCoverZ: number; flags: Record<string, boolean
 /** Faint on purpose: the names cover most of the map, they should not compete with POIs. */
 export const AREA_NAME_TEXT_OPACITY = 0.6;
 export const AREA_NAME_STROKE_OPACITY = 0.4;
+
+// ---- road network (roads.ts, worldLines.ts) ----
+
+/** Roads lie right on the ground, under every other overlay: its passes take 0.1..0.13. */
+export const ROAD_RENDER_ORDER = 0.1;
+/** Narrowest drawn width per road family, CSS px: the zoomed-out hairline of the game's map. */
+export const ROAD_MIN_WIDTH_CSS = { unpaved: 1.5, paved: 2, track: 2.5 } as const;
+/** Like the game's map, roads let the ground show through; race courses read a little stronger. */
+export const ROAD_OPACITY = { road: 0.7, track: 0.85 } as const;
+/**
+ * The ground a 3D road is tuned against, as an sRGB-encoded grey: the 3D scene blends in linear
+ * light, where a pale road at the 2D alpha reads far more opaque than on the 2D canvas (which
+ * blends encoded values), so 3D alphas are rescaled to give the 2D result over this ground.
+ */
+export const ROAD_GROUND_REFERENCE_SRGB = 0.35;
+/** Lift above the road spline so the line clears the terrain mesh it was flattened into. */
+export const ROAD_GROUND_OFFSET_M = 0.5;
+/** 3D depth pull toward the camera: a fixed amount plus a share of the distance, so a road wins
+ * the depth test against coarse LOD terrain far away while hills still hide what is behind them. */
+export const ROAD_DEPTH_BIAS = { meters: 2, perMeter: 0.004 } as const;
+/**
+/**
+ * 3D roads are solid slabs this many drawn half-widths tall (`WorldLinesOptions.box`): the ribbon at
+ * the spline, a top face above it and walls between. The drawn half-width grows with distance once
+ * the width is clamped to its CSS minimum, as the terrain LOD gets coarser, so the slab rises over
+ * coarse ground far away and stays low up close. Taller reads as a raised wall.
+ */
+export const ROAD_BOX_HEIGHT = 0.6;
+/**
+ * Road quadtree levels, root first (`roadLod.ts`): each keeps the network to `toleranceM` of the
+ * source spline (the last is the source itself) in a grid of `cellsPerSide` squared cells over
+ * the network's bounds. The grid refines every other level, so a view draws a few meshes per pass.
+ */
+export const ROAD_LOD_LEVELS = [
+  { toleranceM: 8, cellsPerSide: 1 },
+  { toleranceM: 4, cellsPerSide: 2 },
+  { toleranceM: 2, cellsPerSide: 2 },
+  { toleranceM: 1, cellsPerSide: 4 },
+  { toleranceM: 0, cellsPerSide: 4 },
+] as const;
+/** How far a simplified road may stray on screen, CSS px: a level is used once its tolerance
+ * covers no more than this at the cell. */
+export const ROAD_LOD_TOLERANCE_PX = 0.5;
 
 // ---- vector overlays (ports of OL's area-bound, shortcut-zone and delivery-line layers) ----
 

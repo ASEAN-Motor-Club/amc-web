@@ -211,4 +211,22 @@ describe('buildTileGeometry', () => {
       4 + 4 * 2,
     );
   });
+
+  it('hangs a seam skirt vertically on edges not marked to lean', () => {
+    const flat = tile(() => 32768);
+    // Only the east edge leans.
+    const position = buildTileGeometry(flat, rect, rect, {
+      ...seams,
+      lean: [false, false, false, true],
+    }).getAttribute('position');
+    const xs = Array.from({ length: position.count }, (_, i) => position.getX(i));
+    const zs = Array.from({ length: position.count }, (_, i) => position.getZ(i));
+    expect([Math.min(...xs), Math.max(...xs)]).toEqual([
+      rect.worldX0,
+      rect.worldX0 + SIZE + KNEE * FLARE,
+    ]);
+    expect([Math.min(...zs), Math.max(...zs)]).toEqual([rect.worldZ0, rect.worldZ0 + SIZE]);
+    // Three vertical walls (a floor vertex per run end) and one with a knee.
+    expect(position.count).toBe(4 + 3 * 2 + 2 * 2);
+  });
 });

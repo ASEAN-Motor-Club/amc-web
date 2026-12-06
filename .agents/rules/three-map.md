@@ -108,8 +108,12 @@ different zoom. Every skirt ends at one flat floor, `meta.minZ - SKIRT_FLOOR_MAR
 stair-step along the map edge). A skirt on a seam between tiles is wound to face out of the tile and leans outward under
 the neighbour, `SKIRT_FLARE` metres per metre of drop over its first `SKIRT_KNEE` metres, then hangs vertically: a ray
 slipping through a hairline T-junction gap lands on a lit face instead of grazing a wall (dark, back-facing) - do not
-make it a plain vertical drop, and do not lean it the full depth (it pokes slabs out past steep coasts). Skirts on the map
-border (`SkirtSpec.bounds`) stay one vertical wall. The quadtree is balanced 2:1 so those seams are at most one level apart. `ActiveTile`
+make it a plain vertical drop, and do not lean it the full depth (it pokes slabs out past steep coasts). Only seams to a
+patch of another zoom lean: `markSeams` (`leafCover.ts`) flags each patch edge whose neighbour has another leaf zoom or
+data zoom (or is missing) into `Patch.lean` and the patch key, so a patch is rebuilt when a neighbour's level changes
+(the stale build is disposed). Two patches of one leaf zoom and one data zoom share their edge vertices exactly: no crack,
+and a lean there shows as a slab of stretched edge texels wherever the neighbour's ground falls away faster than the lean
+(every downhill seam) - keep those vertical. Skirts on the map border (`SkirtSpec.bounds`) stay one vertical wall. The quadtree is balanced 2:1 so those seams are at most one level apart. `ActiveTile`
 has `z/x/y` (the footprint) and `dataZ` (the zoom of the data drawn): tier gates (resident dots, area
 names) key off `dataZ`. Whatever changes tile-tick ordering must keep `poiManager.syncCovers()` running
 immediately after `updateVisibleTiles()` (see `refreshVisibleTiles` in scene.ts).
@@ -253,11 +257,23 @@ camera-agnostic pieces:
   framebuffer and its dashes are in world units, so it is not used). A segment with an end behind
   the camera is dropped, not trimmed.
 - `polygonLayer.ts` — triangulates rings once (`polygons.ts`: `ShapeUtils`, holes supported,
-  midpoint subdivision capped at `MAX_EDGE_M`), fills them with vertex colours in one merged mesh
-  and strokes the ring through `ScreenLines`. Heights come from `groundHeights.sampleMany`;
+  midpoint subdivision capped at `MAX_EDGE_M`). Heights come from `groundHeights.sampleMany`;
   geometry for a polygon builds once its ground tiles are cached (`update()` polls, like
-  `areaLabels`), and `setFlat(true)` drops everything to y=0 for the orthographic view.
-- Draw order mirrors OL's layer array through `renderOrder`: delivery lines (0.5) < dots (1.0+) <
+  `areaLabels`). 2D (`setFlat(true)`): a vertex-coloured fill at y=0 stroked through
+  `ScreenLines`. 3D: **draped** (`drape.ts`) - each polygon is a prism spanning the sampled ground
+  ± `DRAPE_MARGIN_M`, painted onto the terrain inside it, so the fill is exact to the rendered
+  ground and blends once where hills fold over each other. Never go back to a depth-test-off fill
+  at sampled heights: it floats off the terrain between samples and double-blends wherever it
+  folds. The outline is the very same `ScreenLines` as 2D (round-capped, screen-px dashes) over
+  the ring sampled every `OUTLINE_EDGE_M` at ground height, depth-tested with `depthPull`
+  (`OUTLINE_DEPTH_PULL`: each end pulled toward the camera so it wins against LOD ground near it
+  while hills hide it). Do not paint the outline as a draped wall: a vertical slab cut by a slope
+  gives square dash ends and a width that swells wherever the ground faces the camera.
+- `drape.ts` — the stencil shadow-volume (z-fail) painter shared by both: count passes (back faces
+  behind the scene +1, front faces −1, low four stencil bits), then a paint pass over the volume's
+  back faces with depth test off where the count is non-zero, which also resets it. Volumes must
+  be closed and wound outward (`prismIndices`).
+- Draw order mirrors OL's layer array through `renderOrder`: roads (0.1-0.13) < delivery lines (0.5) < dots (1.0+) <
   shortcut zones (1.5) < POI labels (2) < picker pointer (2.1) < area bounds (2.15) < area names
   (2.2); constants in `constants.ts` (`*_RENDER_ORDER`, widths, dashes, opacities - copy them from
   the OL style objects, never invent).
@@ -265,6 +281,58 @@ camera-agnostic pieces:
 - A layer that animates by itself (the delivery lines' flow) reports it through
   `onAnimatingChange`; the scene's `animating` set keeps it drawing while any animation runs and
   renders nothing once the set is empty. Reduced motion freezes the flow (`setFlow(0)`).
+
+## Road network (roads.ts + worldLines.ts)
+
+The game's own road splines (`out_road.json`, from mt-map-extract's `RoadExtractor`: every
+`MotorTownRoad` evaluated to a polyline in game cm with its `kind` and width), drawn the way the
+in-game map draws them. `#lib/data/road.ts` fetches the file once (`?url`, never bundled);
+`Map.svelte` loads it on mount and passes `roadData`, toggled by `mapState.road`.
+
+- `worldLines.ts` — a **flat ribbon** swept along the spline like an Unreal spline mesh: every
+  cross-section horizontal at the spline's height, one straight quad per segment on its own normal
+  plus arcs filling the wedges between quads at each bend (`footprint`: round joins - no mitres,
+  they spike on hairpins); the ends are cut square, no caps. The arcs are inscribed in the true
+  round edge and end on the quads' corners; never put a disc or polygon at every point (or a cap
+  at the ends), its corners poke past the edge and read as dots that crawl as the width changes.
+  Width is a **ground width in meters**, clamped in the vertex stage to a minimum CSS px
+  (`ROAD_MIN_WIDTH_CSS`; screen scale `P[1][1] * viewportHeight / 2 / w`, valid for both cameras).
+  Edges are anti-aliased by the renderer's MSAA, not an SDF
+  fringe. Do not go back to screen-facing capsules: under perspective they bead and their edges
+  bite into rising ground.
+- One `createRibbonPass` (one material) per pass (unpaved < paved < track; tracks are one violet
+  band, no casing): a lower pass never paints over a higher one at a junction. Translucent (`ROAD_OPACITY`) without double-blending: a pass
+  colours a pixel only where its stencil mark bit (`0x10 << stencilBit`) is unset, and sets it, so
+  joins, crossings and hairpin folds blend once. The renderer is created with `stencil: true`.
+- 3D: the ribbon sits at the spline heights (+`ROAD_GROUND_OFFSET_M`), depth-tested, pulled toward
+  the camera by `ROAD_DEPTH_BIAS` (constant + share of the distance). On its own it vanishes
+  wherever the rendered terrain rises over the spline, so each road is a **box**: the ribbon, a top
+  face `ROAD_BOX_HEIGHT` of the drawn half-width above it, and walls between them along both edges,
+  the outer arc of every bend and the road's own square ends (`boxEdges`; attribute `level`: 0
+  ribbon, 1 top). One flat colour and the stencil mark make it read as one solid, so faces inside
+  the box cost nothing visible and there are no layers to show at the ends. Runs cut by the LOD
+  grid carry `Polyline.ends` so cuts get no end wall. The lift follows the drawn width, which grows
+  with distance once clamped, like LOD error. Do not go back to stacked shells (copies of the
+  ribbon): more triangles, and the stack shows at ends and on side slopes. Do not go back to
+  painting the road onto the ground through a drape volume: the painted ground and the ribbon at
+  spline height do not line up on slopes, and the edge steps and smears. Keep the box low (0.6
+  half-width now); taller and the road reads as a raised wall.
+  2D: flat ribbon at y=0, no depth test, no box.
+- 3D blends in linear light, 2D on sRGB-encoded values, so the same alpha makes a pale road far
+  more opaque in 3D. `roadColor` rescales the 3D alpha (`linearLightAlpha`) to give the 2D result
+  over `ROAD_GROUND_REFERENCE_SRGB`. Keep tuning `ROAD_OPACITY` against 2D.
+- **LOD** (`roadLod.ts`, mobile budget): a quadtree over the network's bounds. Each of
+  `ROAD_LOD_LEVELS` holds every road simplified (3D Douglas-Peucker) to `toleranceM`, cut into a
+  `cellsPerSide` grid (refining every other level, so a view is a few meshes per pass). Every
+  rendered frame `roads.update(camera, bufferHeight)` walks it, skips cells outside the frustum
+  (padded by the widest drawn half-width and the box height), and stops at the first level whose
+  tolerance is within `ROAD_LOD_TOLERANCE_PX` at the cell's nearest point. A cell's meshes are
+  built the first time it is drawn and kept. Roads crossing cells are cut into runs that each carry
+  one extra segment past both ends; the stencil blends the overlap once and the joins at the cut
+  stay round, also against a neighbour at another level. Do not prune the walk by empty cells:
+  simplified segments can fall in a different parent than their source points.
+  Measured (1600x1100, dpr 1.25): whole island in 2D ~57k road triangles in 6 draws (was ~220k);
+  3D ~190k as a box (~230k with 3 stacked shells, ~1.3M with 5 shells as separate meshes).
 
 ## App bridge (the wrapper)
 
@@ -318,7 +386,12 @@ like `areaBound`) call `tileManager.setDebug()`. Wireframe draws terrain patches
 per LOD, skirts). Tile level colours each patch (flat, texture off) by `ActiveTile.dataZ` (`TILE_LEVEL_COLORS`, `debugTint.ts`);
 each patch footprint is outlined (white, red for a crop); a patch that is a crop of a coarser ancestor (`dataZ < z`) is darker, so stand-ins while tiles load
 are visible. Those two only change materials, never the tile set. Stats shows a bottom-centre overlay
-(`debugStats.ts`): camera position/target/rotation, orbit azimuth/tilt/distance, terrain and frame triangles, draw calls.
+(`debugStats.ts`): camera position/target/rotation, orbit azimuth/tilt/distance, terrain and frame triangles, draw calls,
+and a `jump` line to paste back into the console. In dev the wrapper also sets `window.__map`: `__map.stats()` returns the last frame's triangle and draw counts, `__map.pose()` returns
+the exact `CameraPose` (orbit target in world meters, azimuth/tilt in degrees, distance; 2D reports the top-down 3D
+camera at the same scale), `__map.jump(pose)` puts the camera there at once (`scene.jumpTo` → `CameraRig.jumpTo`,
+stopping glides and zoom inertia; 2D takes only target and scale). Use it to reproduce a view exactly - screenshots,
+bug reports, before/after comparisons.
 
 Terrain meshes are built by one pipeline (`tileGeometry.ts`): pick the quads, then build only the vertices they
 and the skirt use. `greedyRects` (`greedyMesh.ts`) merges a rectangle only while every vertex it covers _and the four

@@ -65,6 +65,8 @@ export interface MapState {
   teleportLabels: boolean;
   shortcutZone: boolean;
   shortcutZoneLabels: boolean;
+  /** The game's road network drawn over the map */
+  road: boolean;
   areaName: boolean;
   /** Debug-only: draw area boundary outlines, only toggleable in dev builds */
   areaBound: boolean;
@@ -100,6 +102,7 @@ export const enum PoiType {
   TeleportLabels,
   ShortcutZone,
   ShortcutZoneLabels,
+  Road,
   AreaName,
   AreaBound,
   DebugWireframe,

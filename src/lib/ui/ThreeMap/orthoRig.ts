@@ -2,10 +2,15 @@ import * as THREE from 'three';
 import type { Renderer } from 'three/webgpu';
 import { prefersReducedMotion } from 'svelte/motion';
 import type { CameraRig, MapControls, ZoomAnchor } from './cameraRig.ts';
-import { ORTHO_INITIAL_ZOOM, ORTHO_MAX_ZOOM, ZOOM_DAMPING_FACTOR } from './constants.ts';
+import {
+  CAMERA_FOV_DEG,
+  ORTHO_INITIAL_ZOOM,
+  ORTHO_MAX_ZOOM,
+  ZOOM_DAMPING_FACTOR,
+} from './constants.ts';
 import { anchoredCenter, clampOrthoCenter, inAndOut, orthoMinZoom } from './orthoView.ts';
 import type { TilesMeta } from './three-map-types.ts';
-import { metersPerCssPx, worldXZToPx, type MapViewState } from './view.ts';
+import { metersPerCssPx, worldXZToPx, zoomForMetersPerCssPx, type MapViewState } from './view.ts';
 import { wheelLogDelta } from './wheel.ts';
 
 /** The camera sits this high over the map, looking straight down; the near/far planes bracket
@@ -324,6 +329,20 @@ export function createOrthoRig(
     zoom: () => zoom,
     animateTo,
     stepBy,
+    jumpTo(pose) {
+      animation = undefined;
+      zoomLog = 0;
+      const visibleHeight =
+        2 * pose.distance * Math.tan(THREE.MathUtils.degToRad(CAMERA_FOV_DEG / 2));
+      animateTo(
+        {
+          x: pose.target[0],
+          z: pose.target[2],
+          zoom: zoomForMetersPerCssPx(visibleHeight / Math.max(size.height, 1)),
+        },
+        0,
+      );
+    },
     update(dt) {
       if (animation) {
         animation.t = Math.min(animation.t + dt, animation.duration);

@@ -215,6 +215,17 @@
 
               <div class="border-t border-gray-100/10"></div>
 
+              <!-- Roads -->
+              <PoiItem
+                dotClass="border-gray-500 bg-gray-300"
+                label={m['map.poi.road']()}
+                desc={m['map.poi.road_desc']()}
+                enabled={mapState.road}
+                onclick={() => onToggle(PoiType.Road)}
+              />
+
+              <div class="border-t border-gray-100/10"></div>
+
               <!-- Area names -->
               <PoiItem
                 dotClass="border-gray-600 bg-gray-300"

@@ -18,3 +18,6 @@ wasm/*
 
 # Generated code graph (graphify)
 graphify-out/
+
+# Extracted road network (mt-map-extract), one line on purpose
+src/lib/assets/data/out_road.json

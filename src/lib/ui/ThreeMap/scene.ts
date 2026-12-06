@@ -13,6 +13,7 @@ import {
   TIME_OF_DAY_MS,
 } from './constants.ts';
 import type { CameraRig, MapControls, ZoomAnchor } from './cameraRig.ts';
+import { cameraPose, type CameraPose, type RenderStats } from './debugStats.ts';
 import { createOrthoRig, type OrthoRig } from './orthoRig.ts';
 import { createPerspectiveRig, type PerspectiveRig } from './perspectiveRig.ts';
 import { createSelectionPan, type SelectionPan } from './selectionPan.ts';
@@ -29,6 +30,7 @@ import { createAreaLabelLayer, type AreaLabelLayer } from './areaLabels.ts';
 import { createAreaBoundLayer, type AreaBoundLayer } from './areaBounds.ts';
 import { createDeliveryLineLayer, type DeliveryLineLayer } from './deliveryLines.ts';
 import { createShortcutZoneLayer, type ShortcutZoneLayer } from './shortcutZones.ts';
+import { createRoadLayer, type RoadLayer } from './roads.ts';
 import { makeDisplayColor, viewportScale, type ViewportScale } from './poi.ts';
 import { pxToWorldXZ, topDownDistance, type MapViewState } from './view.ts';
 import { getViewBufferSize, setViewRect } from './viewRect.ts';
@@ -48,6 +50,10 @@ export interface ThreeMapScene {
   ortho: OrthoRig | undefined;
   /** Where the map is looking, as a px-space centre and zoom (both views). */
   getViewState: () => MapViewState;
+  /** The exact camera pose (2D: as the top-down 3D camera showing the same scale), for `jumpTo`. */
+  getPose: () => CameraPose;
+  /** Puts the camera at an exact pose at once (see `CameraRig.jumpTo`). */
+  jumpTo: (pose: CameraPose) => void;
   tileManager: TileManager;
   poiManager: PoiManager;
   /** Ground overlays: floating area names. */
@@ -58,6 +64,8 @@ export interface ThreeMapScene {
   shortcutZones: ShortcutZoneLayer;
   /** Dashed delivery lines around the hovered/locked delivery point. */
   deliveryLines: DeliveryLineLayer;
+  /** The game's road network, drawn like its own map. */
+  roads: RoadLayer;
   /** Tile-height sampler for extra ground overlays (delivery lines, editor gates). */
   groundHeights: GroundHeights;
   /** Sprite screen metrics for the current drawing buffer (dot/label sizing). */
@@ -84,12 +92,7 @@ export interface ThreeMapScene {
    * after `timeoutMs`), so a cross-fade never starts on a half-loaded map. */
   whenReady: (timeoutMs?: number) => Promise<void>;
   /** Dev-only debug readout input: mounted-terrain and last-frame triangle counts. */
-  getRenderStats: () => {
-    terrainTriangles: number;
-    patches: number;
-    frameTriangles: number;
-    drawCalls: number;
-  };
+  getRenderStats: () => RenderStats;
   /** Schedules a render. The scene draws only when something changed (camera moved,
    * tiles swapped, a buffer was written...), so anything that mutates scene state from
    * outside - a track editor adding a gate, say - must call this afterwards. */
@@ -184,7 +187,12 @@ export function createThreeMapScene(
   const isOrtho = view === 'ortho';
   // 3D uses a reversed-Z depth buffer (precision where the camera is, no seams between tiles of
   // different LOD) with clip planes that follow the camera; the flat view depth-tests nothing.
-  const renderer = new WebGPURenderer({ antialias: true, reversedDepthBuffer: !isOrtho });
+  const renderer = new WebGPURenderer({
+    antialias: true,
+    reversedDepthBuffer: !isOrtho,
+    // The road passes blend each pixel once through the stencil (worldLines.ts).
+    stencil: true,
+  });
   renderer.setPixelRatio(window.devicePixelRatio);
   renderer.setSize(container.clientWidth, container.clientHeight);
   // 3D: sky over the horizon. 2D: OL's map background, which is what shows past the map edge.
@@ -337,6 +345,14 @@ export function createThreeMapScene(
     getViewport,
     invalidate,
   });
+  const roads = createRoadLayer({
+    scene,
+    meta,
+    dpr: getViewport().dpr,
+    displayReferred: isOrtho,
+    flat: isOrtho,
+    invalidate,
+  });
   // Things that animate on their own keep the scene drawing while they run.
   const animating = new Set<string>();
   const deliveryLines = createDeliveryLineLayer({
@@ -415,6 +431,7 @@ export function createThreeMapScene(
       areaLabels.setViewport();
       areaBounds.setDpr(getViewport().dpr);
       deliveryLines.setDpr(getViewport().dpr);
+      roads.setDpr(getViewport().dpr);
       shortcutZones.setViewport();
     }
     for (const fn of resizeCallbacks) fn();
@@ -484,6 +501,7 @@ export function createThreeMapScene(
     syncTiers();
     poiManager.update(camera);
     getViewBufferSize(renderer, _buffer);
+    roads.update(camera, _buffer.y);
     areaLabels.snap(camera, _buffer);
     shortcutZones.snap(camera, _buffer);
     for (const fn of frameCallbacks) fn();
@@ -504,12 +522,25 @@ export function createThreeMapScene(
     view,
     ortho,
     getViewState: () => rig.getViewState(),
+    getPose() {
+      if (!isOrtho) return cameraPose(camera.position, controls.target);
+      // 2D: the top-down 3D camera that shows the same scale.
+      const { x, y, z } = controls.target;
+      const zoom = rig.getViewState().zoom;
+      const distance = topDownDistance(zoom, Math.max(size.height, 1), CAMERA_FOV_DEG);
+      return cameraPose(new THREE.Vector3(x, y + distance, z), controls.target);
+    },
+    jumpTo(pose) {
+      rig.jumpTo(pose);
+      invalidate();
+    },
     tileManager,
     poiManager,
     areaLabels,
     areaBounds,
     shortcutZones,
     deliveryLines,
+    roads,
     groundHeights,
     viewport: getViewport,
     viewSize: size,
@@ -562,6 +593,7 @@ export function createThreeMapScene(
       areaBounds.dispose();
       shortcutZones.dispose();
       deliveryLines.dispose();
+      roads.dispose();
       groundHeights.dispose();
       tileManager.dispose();
       ocean?.geometry.dispose();

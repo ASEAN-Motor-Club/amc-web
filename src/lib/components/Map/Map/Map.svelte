@@ -19,6 +19,7 @@
   import { createTeleportsQuery } from '#lib/api/teleport.ts';
   import { mergeTeleportPoints } from './teleport.ts';
   import { createShortcutZonesQuery } from '#lib/api/shortcutZone.ts';
+  import { loadRoads, type Road } from '#lib/data/road.ts';
   import { m } from '#messages';
   import { pinsSchema, type Pins } from '#lib/schema/pin.ts';
   import * as z from 'zod/mini';
@@ -62,6 +63,19 @@
   const shortcutZoneData = $derived(shortcutZonesQuery.data ?? []);
   const haveShortcutZones = $derived(shortcutZoneData.length > 0);
 
+  let roadData = $state.raw<Road[]>([]);
+  onMount(() => {
+    let cancelled = false;
+    loadRoads()
+      .then((roads) => {
+        if (!cancelled) roadData = roads;
+      })
+      .catch((e: unknown) => console.error('Failed to load roads:', e));
+    return () => {
+      cancelled = true;
+    };
+  });
+
   let mapState = $state<MapState>({
     delivery: true,
     house: true,
@@ -73,6 +87,7 @@
     teleportLabels: false,
     shortcutZone: true,
     shortcutZoneLabels: true,
+    road: true,
     areaName: true,
     areaBound: false,
     debugWireframe: false,
@@ -101,6 +116,7 @@
     teleportLabels: z.optional(z.boolean()),
     shortcutZone: z.optional(z.boolean()),
     shortcutZoneLabels: z.optional(z.boolean()),
+    road: z.optional(z.boolean()),
     areaName: z.optional(z.boolean()),
   });
 
@@ -158,6 +174,7 @@
           teleportLabels: mapState.teleportLabels,
           shortcutZone: mapState.shortcutZone,
           shortcutZoneLabels: mapState.shortcutZoneLabels,
+          road: mapState.road,
           areaName: mapState.areaName,
         }),
       );
@@ -287,6 +304,9 @@
         break;
       case PoiType.ShortcutZoneLabels:
         mapState.shortcutZoneLabels = !mapState.shortcutZoneLabels;
+        break;
+      case PoiType.Road:
+        mapState.road = !mapState.road;
         break;
       case PoiType.AreaName:
         mapState.areaName = !mapState.areaName;
@@ -467,6 +487,7 @@
     {pinsData}
     {teleportData}
     {shortcutZoneData}
+    {roadData}
     {deliveryLineData}
     {selection}
     {pickMode}

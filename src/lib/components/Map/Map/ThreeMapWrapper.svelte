@@ -23,6 +23,7 @@
   import type { House } from '#lib/data/house.ts';
   import type { Pins } from '#lib/schema/pin.ts';
   import type { ShortcutZone } from '#lib/api/shortcutZone.ts';
+  import type { Road } from '#lib/data/road.ts';
   import type { DeliveryLineData } from './deliveryLine.ts';
   import { prefersReducedMotion } from 'svelte/motion';
   import {
@@ -38,7 +39,7 @@
   } from '#lib/ui/ThreeMap/constants.ts';
   import { TILES_META } from '#lib/ui/ThreeMap/heightmap.ts';
   import { gameCoordToWorld, worldXZToGamePlane } from '#lib/ui/ThreeMap/coords.ts';
-  import { formatDebugStats } from '#lib/ui/ThreeMap/debugStats.ts';
+  import { formatDebugStats, type MapConsole } from '#lib/ui/ThreeMap/debugStats.ts';
   import type { MapViewState } from '#lib/ui/ThreeMap/view.ts';
   import { PoiState } from '#lib/ui/ThreeMap/poi.ts';
   import type { PoiMarker, PoiInput } from '#lib/ui/ThreeMap/poiManager.ts';
@@ -74,6 +75,8 @@
     pinsData: Pins;
     teleportData: TeleportPoint[];
     shortcutZoneData: ShortcutZone[];
+    /** The game's road network (`out_road.json`), drawn under every marker */
+    roadData?: Road[];
     /** Lines to draw around the hovered or locked delivery point */
     deliveryLineData?: DeliveryLineData;
     /** Point to highlight and lock the map onto, driven by the URL */
@@ -100,6 +103,7 @@
     pinsData,
     teleportData,
     shortcutZoneData,
+    roadData = [],
     deliveryLineData,
     selection,
     pickMode,
@@ -311,6 +315,22 @@
     if (!three) return;
     three.areaBounds.setVisible(mapState.areaBound);
   });
+  // Dev-only console handle: `__map.pose()` reads the exact camera pose, `__map.jump(pose)` puts
+  // the camera there (the debug readout prints the jump call for the current view), `__map.stats()`
+  // gives the last frame's triangle and draw-call counts.
+  $effect(() => {
+    const scene = three;
+    if (!dev || !scene) return;
+    const host = window as Window & { __map?: MapConsole };
+    host.__map = {
+      pose: () => scene.getPose(),
+      jump: (pose) => scene.jumpTo(pose),
+      stats: () => scene.getRenderStats(),
+    };
+    return () => {
+      delete host.__map;
+    };
+  });
   // Dev-only readout: camera pose and triangle counts, refreshed a few times a second while the
   // map draws (an idle map issues no frames, so the text is simply left as it was).
   let debugText = $state('');
@@ -325,6 +345,7 @@
         position: scene.camera.position,
         target: scene.controls.target,
         rotation: scene.camera.rotation,
+        pose: scene.getPose(),
         ...scene.getRenderStats(),
       });
     debugText = read();
@@ -351,6 +372,14 @@
     if (!three) return;
     three.shortcutZones.setVisible(mapState.shortcutZone);
     three.shortcutZones.setLabelsVisible(mapState.shortcutZoneLabels);
+  });
+  $effect(() => {
+    if (!three) return;
+    three.roads.setRoads(roadData);
+  });
+  $effect(() => {
+    if (!three) return;
+    three.roads.setVisible(mapState.road);
   });
   $effect(() => {
     if (!three) return;

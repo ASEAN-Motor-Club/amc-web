@@ -19,7 +19,9 @@ import { selectLeafTiles } from './lod.ts';
 import { buildTileGeometry } from './tileGeometry.ts';
 import {
   ancestorKeys,
+  markSeams,
   nearestLoaded,
+  patchBase,
   resolveLeaf,
   type LoadedTiles,
   type Patch,
@@ -219,6 +221,7 @@ export function createTileManager(
       flare: SKIRT_FLARE,
       knee: SKIRT_KNEE,
       bounds: tileWorldRect(meta, 0, 0, 0),
+      lean: patch.lean,
     });
     const material = new THREE.MeshStandardMaterial({
       map: data.texture,
@@ -282,7 +285,7 @@ export function createTileManager(
       allOwn = resolveLeaf(loaded, meta.maxZoom, leaf, ancestor, patches) && allOwn;
     }
     settled = allOwn;
-    return patches;
+    return markSeams(patches);
   }
 
   // ------------------------------------------------------------------- flat
@@ -378,6 +381,11 @@ export function createTileManager(
       tileGroup.add(entry.tile.mesh);
       activeTiles.set(key, entry.tile);
       changed = true;
+    }
+    // A patch rebuilt for new seams replaces its old build: drop the unmounted variants.
+    const bases = new Set([...next.keys()].map(patchBase));
+    for (const key of [...built.keys()]) {
+      if (!next.has(key) && bases.has(patchBase(key))) disposeBuilt(key);
     }
     inUse = new Set(patches.map((p) => p.src));
     if (changed) invalidate();

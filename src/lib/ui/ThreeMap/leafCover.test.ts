@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { nearestLoaded, resolveLeaf, ancestorKeys, type Patch } from './leafCover.ts';
+import {
+  ancestorKeys,
+  markSeams,
+  nearestLoaded,
+  patchBase,
+  resolveLeaf,
+  type Patch,
+} from './leafCover.ts';
 import type { LoadedTiles } from './leafCover.ts';
 
 function tiles(keys: string[]): LoadedTiles {
@@ -57,5 +64,28 @@ describe('resolveLeaf', () => {
     const out: Patch[] = [];
     expect(resolveLeaf(tiles([]), 5, [3, 0, 0], undefined, out)).toBe(false);
     expect(out).toEqual([]);
+  });
+});
+
+describe('markSeams', () => {
+  const own = (z: number, x: number, y: number): Patch => {
+    const key = `${z}_${x}_${y}`;
+    return { key: `${key}<${key}`, leaf: [z, x, y], src: key };
+  };
+
+  it('leans only the edges that meet another zoom or nothing', () => {
+    // Two zoom-4 leaves side by side; west of them a zoom-3 leaf.
+    const [a, b] = markSeams([own(4, 2, 2), own(4, 3, 2), own(3, 0, 1)]);
+    // a: north, south and west have no zoom-4 neighbour; east is b.
+    expect(a.lean).toEqual([true, true, true, false]);
+    expect(b.lean).toEqual([true, true, false, true]);
+    expect(a.key).toBe('4_2_2<4_2_2|1110');
+    expect(patchBase(a.key)).toBe('4_2_2<4_2_2');
+  });
+
+  it('leans between two leaves of one zoom drawn from data of different zooms', () => {
+    const crop: Patch = { key: '4_3_2<3_1_1', leaf: [4, 3, 2], src: '3_1_1' };
+    const [a] = markSeams([own(4, 2, 2), crop]);
+    expect(a.lean?.[3]).toBe(true);
   });
 });

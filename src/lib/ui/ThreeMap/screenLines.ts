@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { MeshBasicNodeMaterial } from 'three/webgpu';
+import type { Node } from 'three/webgpu';
 import {
   cameraNear,
+  cameraPosition,
   cameraProjectionMatrix,
   cameraViewMatrix,
   clamp,
@@ -12,6 +14,7 @@ import {
   min,
   mix,
   mod,
+  normalize,
   positionGeometry,
   viewportSize,
   select,
@@ -46,6 +49,12 @@ export interface ScreenLinesOptions {
   flowCssPerSecond?: number;
   /** End shape of each segment: `round` (default) or a flat `butt` that stops exactly at the ends. */
   cap?: 'round' | 'butt';
+  /**
+   * Depth-test against the scene (3D lines on the terrain): each end is pulled toward the camera
+   * along its view ray by a fixed amount plus a share of its distance, so the line wins against
+   * coarse LOD ground near it while hills still hide what lies behind them. Omit to draw on top.
+   */
+  depthPull?: { meters: number; perMeter: number };
 }
 
 export interface ScreenLines {
@@ -103,7 +112,7 @@ export function createScreenLines(options: ScreenLinesOptions): ScreenLines {
   function buildMaterial(): MeshBasicNodeMaterial {
     const next = new MeshBasicNodeMaterial({
       transparent: true,
-      depthTest: false,
+      depthTest: options.depthPull !== undefined,
       depthWrite: false,
       fog: false,
     });
@@ -148,7 +157,23 @@ export function createScreenLines(options: ScreenLinesOptions): ScreenLines {
       .add(dir.mul(pad.mul(capSign)))
       .add(perp.mul(pad.mul(side)));
     const out = corner.div(viewportSize).mul(2).sub(1);
-    next.vertexNode = select(inFront, vec4(out, 0.5, 1), vec4(2, 2, 2, 1));
+    let depth: Node<'float'> = float(0.5);
+    const pull = options.depthPull;
+    if (pull) {
+      // NDC depth of each end pulled toward the camera (an end trimmed at the near plane keeps
+      // its own). The quad is drawn with w = 1, so depth runs linearly across the screen, as the
+      // projected z/w of a segment does.
+      const endDepth = (world: typeof start, clip: typeof clipS, behind: typeof startBehind) => {
+        const toCamera = cameraPosition.sub(world);
+        const moved = world.add(
+          normalize(toCamera).mul(length(toCamera).mul(pull.perMeter).add(pull.meters)),
+        );
+        const pulled = viewProj.mul(vec4(moved, 1));
+        return select(behind, clip.z.div(clip.w), pulled.z.div(max(pulled.w, nearW)));
+      };
+      depth = mix(endDepth(start, clipS, startBehind), endDepth(end, clipE, endBehind), along);
+    }
+    next.vertexNode = select(inFront, vec4(out, depth, 1), vec4(2, 2, 2, 1));
 
     // Fragment inputs, all in device px: this fragment, the segment, and the dash phase.
     const vFrag = varying(corner);

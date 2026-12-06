@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import type { CameraPose } from './debugStats.ts';
 import type { MapViewState } from './view.ts';
 
 /** What the scene, ground pan and tile manager need from a camera controller: a look-at target
@@ -30,6 +31,9 @@ export interface CameraRig {
   stepBy: (logStep: number, anchor?: ZoomAnchor) => void;
   /** Where the map is looking, in the map's own px-space/zoom terms. */
   getViewState: () => MapViewState;
+  /** Puts the camera at `pose` at once, stopping any glide or zoom inertia. The 2D rig takes the
+   * target and the scale a top-down camera at that distance would show; it cannot tilt or turn. */
+  jumpTo: (pose: CameraPose) => void;
   /** The canvas CSS size changed. */
   resize: (width: number, height: number) => void;
   /** Removes the rig's global listeners. */

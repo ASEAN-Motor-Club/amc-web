@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Renderer } from 'three/webgpu';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { CameraRig } from './cameraRig.ts';
+import { orbitPosition } from './debugStats.ts';
 import {
   CAMERA_FOV_DEG,
   FOG_FAR,
@@ -303,6 +304,15 @@ export function createPerspectiveRig(
       } else {
         integrateZoom(dt);
       }
+      updateClipPlanes();
+      controls.update();
+    },
+    jumpTo(pose) {
+      cancelGlide();
+      zoomLog = 0;
+      buttonZoomPending = 0;
+      controls.target.set(...pose.target);
+      orbitPosition(pose, camera.position);
       updateClipPlanes();
       controls.update();
     },
