@@ -80,19 +80,27 @@ describe('createPickGrid', () => {
     expect(grid.query(-500, 50)).toBeUndefined();
   });
 
-  it('is much faster than a full scan with 10k markers', () => {
+  it('does far less work per hit-test than a full scan with 10k markers', () => {
     const dots = scatter(10_000, 1000, 700);
     const grid = build(dots, 1000, 700);
-    const queries = Array.from({ length: 2000 }, (_, i) => [(i * 37) % 1000, (i * 91) % 700]);
+    const queries = Array.from({ length: 4000 }, (_, i) => [(i * 37) % 1000, (i * 91) % 700]);
     const time = (fn: (x: number, y: number) => unknown) => {
       const start = performance.now();
       for (const [x, y] of queries) fn(x, y);
       return performance.now() - start;
     };
-    time((x, y) => grid.query(x, y)); // warm both paths
-    time((x, y) => bruteForce(dots, x, y));
-    expect(time((x, y) => grid.query(x, y)) * 10).toBeLessThan(
-      time((x, y) => bruteForce(dots, x, y)),
-    );
+    // Best of several rounds: the suite runs 60+ files in parallel, so a single round can be
+    // several times slower than the same code on an idle core. The fastest round is the one
+    // least disturbed by that contention.
+    const best = (fn: (x: number, y: number) => unknown) => {
+      let fastest = Infinity;
+      for (let round = 0; round < 5; round++) fastest = Math.min(fastest, time(fn));
+      return fastest;
+    };
+    const gridMs = best((x, y) => grid.query(x, y));
+    const bruteMs = best((x, y) => bruteForce(dots, x, y));
+    // An idle machine measures 16-24x; a query that degrades back into a full scan lands at ~1x.
+    // Demand 3x, not 10x: shared CI runners have measured as little as 5.6x on unchanged code.
+    expect(gridMs * 3).toBeLessThan(bruteMs);
   });
 });
