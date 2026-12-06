@@ -6,6 +6,9 @@ import {
   CAMERA_FOV_DEG,
   FOG_FAR,
   LOOK_UP_ANGLE_FAR_DEG,
+  NEAR_PLANE_ALTITUDE_FRACTION,
+  NEAR_PLANE_MAX,
+  NEAR_PLANE_MIN,
   LOOK_UP_ANGLE_NEAR_DEG,
   ROTATE_SPEED_FAR,
   PERSPECTIVE_MAX_DISTANCE,
@@ -17,13 +20,21 @@ import {
   ZOOM_DAMPING_FACTOR,
 } from './constants.ts';
 import type { TilesMeta } from './three-map-types.ts';
-import { worldXZToPx, zoomForMetersPerCssPx, type MapViewState } from './view.ts';
+import { topDownDistance, worldXZToPx, zoomForMetersPerCssPx, type MapViewState } from './view.ts';
 import { wheelLogDelta } from './wheel.ts';
 
 export interface PerspectiveRig extends CameraRig {
   camera: THREE.PerspectiveCamera;
   controls: OrbitControls;
+  /**
+   * Eases the camera to a north-up, straight-down view of the same target at the same scale (the
+   * 2D view's pose), like Google Maps before it flattens to 2D. Resolves when it lands, or at once
+   * if the user grabs the map and cancels it.
+   */
+  animateToTopDown: (seconds: number) => Promise<void>;
 }
+
+const easeInOut = (t: number): number => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 
 /**
  * The tilting 3D rig. `OrbitControls` is deliberately hobbled: `{ LEFT: null, MIDDLE: DOLLY,
@@ -66,6 +77,7 @@ export function createPerspectiveRig(
   let zoomLog = 0;
   const onWheel = (event: WheelEvent): void => {
     event.preventDefault();
+    cancelGlide();
     const deltaLog = wheelLogDelta(event);
     if (deltaLog !== 0 && zoomLog > 0 !== deltaLog > 0) {
       zoomLog = 0;
@@ -73,6 +85,54 @@ export function createPerspectiveRig(
     zoomLog += deltaLog;
   };
   renderer.domElement.addEventListener('wheel', onWheel, { passive: false });
+
+  // ---- top-down glide ----
+  interface Glide {
+    elapsed: number;
+    seconds: number;
+    from: THREE.Spherical;
+    toRadius: number;
+    dTheta: number;
+    resolve: () => void;
+  }
+  let glide: Glide | undefined;
+  function cancelGlide(): void {
+    glide?.resolve();
+    glide = undefined;
+  }
+  const wrapTheta = (a: number): number => Math.atan2(Math.sin(a), Math.cos(a));
+
+  // ---- dynamic clip planes ----
+  // The near plane follows the camera's height above the highest terrain, so a depth buffer of
+  // plain 24 bits (reversed, see the scene) resolves ridge lines from a few metres to the whole map.
+  const corners: [number, number][] = [
+    [-meta.widthMeters / 2, -meta.heightMeters / 2],
+    [meta.widthMeters / 2, -meta.heightMeters / 2],
+    [-meta.widthMeters / 2, meta.heightMeters / 2],
+    [meta.widthMeters / 2, meta.heightMeters / 2],
+  ];
+  function updateClipPlanes(): void {
+    const height = Math.max(camera.position.y - Math.max(meta.maxZ, 0), 0);
+    const near = THREE.MathUtils.clamp(
+      height * NEAR_PLANE_ALTITUDE_FRACTION,
+      Math.min(NEAR_PLANE_MIN, minDistance * 0.4),
+      NEAR_PLANE_MAX,
+    );
+    let farthest = 0;
+    for (const [cx, cz] of corners) {
+      farthest = Math.max(
+        farthest,
+        Math.hypot(cx - camera.position.x, cz - camera.position.z, camera.position.y),
+      );
+    }
+    const far = THREE.MathUtils.clamp(farthest * 1.1, near * 20, FOG_FAR);
+    const changed = (a: number, b: number): boolean => Math.abs(a - b) > 0.05 * b;
+    if (changed(near, camera.near) || changed(far, camera.far)) {
+      camera.near = near;
+      camera.far = far;
+      camera.updateProjectionMatrix();
+    }
+  }
 
   /**
    * Moves the camera on its orbit around the target: scales the distance by `factor` (within the
@@ -127,6 +187,7 @@ export function createPerspectiveRig(
     };
   };
   const onPointerDown = (event: PointerEvent): void => {
+    cancelGlide();
     if (event.pointerType === 'mouse') return;
     touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
     pinch = readPinch();
@@ -227,8 +288,40 @@ export function createPerspectiveRig(
         zoomLog += buttonZoomPending;
         buttonZoomPending = 0;
       }
-      integrateZoom(dt);
+      if (glide) {
+        zoomLog = 0;
+        glide.elapsed += dt;
+        const t = Math.min(glide.elapsed / glide.seconds, 1);
+        const e = easeInOut(t);
+        const spherical = new THREE.Spherical(
+          glide.from.radius * (glide.toRadius / glide.from.radius) ** e,
+          glide.from.phi * (1 - e) + 1e-4 * e,
+          glide.from.theta + glide.dTheta * e,
+        );
+        camera.position.setFromSpherical(spherical).add(controls.target);
+        if (t >= 1) cancelGlide();
+      } else {
+        integrateZoom(dt);
+      }
+      updateClipPlanes();
       controls.update();
+    },
+    animateToTopDown(seconds) {
+      cancelGlide();
+      const from = new THREE.Spherical().setFromVector3(
+        camera.position.clone().sub(controls.target),
+      );
+      const state = this.getViewState();
+      const toRadius = THREE.MathUtils.clamp(
+        topDownDistance(state.zoom, Math.max(viewHeight, 1), CAMERA_FOV_DEG),
+        controls.minDistance,
+        controls.maxDistance,
+      );
+      const dTheta = wrapTheta(-from.theta);
+      if (seconds <= 0 || (from.phi < 1e-3 && Math.abs(dTheta) < 1e-3)) return Promise.resolve();
+      return new Promise<void>((resolve) => {
+        glide = { elapsed: 0, seconds, from, toRadius, dTheta, resolve };
+      });
     },
     stepBy(logStep) {
       // Damping DECAYS the queue each frame, so the accumulator integrates
@@ -253,6 +346,7 @@ export function createPerspectiveRig(
       camera.updateProjectionMatrix();
     },
     dispose() {
+      cancelGlide();
       renderer.domElement.removeEventListener('wheel', onWheel);
       dom.removeEventListener('pointerdown', onPointerDown);
       dom.removeEventListener('pointermove', onPointerMove);

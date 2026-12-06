@@ -17,13 +17,22 @@
     havePins: boolean;
     haveTeleports: boolean;
     haveShortcutZones: boolean;
+    /** The 3D view is active: the debug terrain toggles only exist there. */
+    threeDMode?: boolean;
     onToggle: (poi: PoiType) => void;
     /** Controls stacked under the trigger button, e.g. the coordinate picker readout */
     footer?: Snippet;
   }
 
-  const { mapState, havePins, haveTeleports, haveShortcutZones, onToggle, footer }: Props =
-    $props();
+  const {
+    mapState,
+    havePins,
+    haveTeleports,
+    haveShortcutZones,
+    threeDMode = false,
+    onToggle,
+    footer,
+  }: Props = $props();
 
   let poiOpen = $state(false);
 </script>
@@ -223,6 +232,30 @@
                   onclick={() => onToggle(PoiType.AreaBound)}
                   parentEnabled={mapState.areaName}
                   sub
+                />
+              {/if}
+              {#if dev && threeDMode}
+                <div class="border-t border-gray-100/10"></div>
+                <PoiItem
+                  dotClass="border-fuchsia-500 bg-fuchsia-500"
+                  label={m['map.poi.debug_wireframe']()}
+                  desc={m['map.poi.debug_wireframe_desc']()}
+                  enabled={mapState.debugWireframe}
+                  onclick={() => onToggle(PoiType.DebugWireframe)}
+                />
+                <PoiItem
+                  dotClass="border-fuchsia-500 bg-fuchsia-500"
+                  label={m['map.poi.debug_tile_level']()}
+                  desc={m['map.poi.debug_tile_level_desc']()}
+                  enabled={mapState.debugTileLevel}
+                  onclick={() => onToggle(PoiType.DebugTileLevel)}
+                />
+                <PoiItem
+                  dotClass="border-fuchsia-500 bg-fuchsia-500"
+                  label={m['map.poi.debug_stats']()}
+                  desc={m['map.poi.debug_stats_desc']()}
+                  enabled={mapState.debugStats}
+                  onclick={() => onToggle(PoiType.DebugStats)}
                 />
               {/if}
             </div>

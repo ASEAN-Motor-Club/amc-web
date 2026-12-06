@@ -8,68 +8,35 @@ is the `onToggleMapMode` button the wrapper renders above its zoom control. The 
 
 ## File layout
 
-- `constants.ts` — every tunable value (zoom inertia, LOD ring multipliers, altitude cap, look-up
-  limits, skirt drop, ocean size). Two files (@ `lod.ts`, `tileManager.ts`, `tileGeometry.ts`,
+- `constants.ts` — every tunable value (zoom inertia, LOD split threshold, load queue limits, look-up
+  limits, skirt size, clip planes, ocean opacity). Two files (@ `lod.ts`, `tileManager.ts`, `tileGeometry.ts`,
   `scene.ts`, `groundPan.ts`) import only what they use.
 - `heightmap.ts` — `TILES_META`, the static import of `src/lib/assets/data/tiles.json` converted
   from centimeters to meters (bundled by Vite, no fetch — unlike terrain-viewer). Plus
   `tileWorldRect` (tile grid → world rect centered on the map origin) and the raw-height→meters
   conversion (`(rawHeight - 32768) / 128`).
-- `three-map-types.ts` — shared types: `TilesMeta`, `LeafTile`, `RingExtents`, `ActiveTile`,
+- `three-map-types.ts` — shared types: `TilesMeta`, `LeafTile`, `ActiveTile` (with `dataZ`),
   `RawTilesJson`.
-- `lod.ts` — `selectLeafTiles()`: the quadtree LOD selection (ring cascade + altitude cap +
-  frustum cull) and `computeRingExtents()`, the shared geometry it tests against.
+- `lod.ts` — `selectLeafTiles()`: screen-space-error quadtree (render + prefetch leaves) and
+  `balanceLeaves()`, the 2:1 restricted-quadtree pass.
 - `tileGeometry.ts` — per-tile data fetch (`heights/<z>_<x>_<y>.bin`, `colors/<z>_<x>_<y>.avif`)
   and `buildTileGeometry()`: the resolution×resolution grid mesh from the height samples, plus a
   vertical skirt to hide LOD-boundary cracks and analytically-computed vertex normals.
-- `tileManager.ts` — the tile load/unload lifecycle as a three-stage pipeline (LOD → background
-  load/cache → mount/unmount), with a persistent data cache and a fallback "cover" so a not-yet-
-  ready tile drops to its coarse cached ancestor.
-- `scene.ts` — the whole scene: renderer (logarithmic depth buffer), lights, ocean quad,
+- `tileLoader.ts` — prioritised, concurrency-limited tile loads and the LRU data cache.
+- `leafCover.ts` — pure `resolveLeaf()`: per-leaf patches, cropping a coarse ancestor only where finer
+  data is missing.
+- `tileManager.ts` — LOD → request loads → resolve → mount/unmount; built patches are memoised.
+- `scene.ts` — the whole scene: renderer (reversed-Z depth buffer), lights, ocean quad,
   `createCameraRig()` (OrbitControls + inertial exponential wheel-zoom), the ground-anchored
-  pan, and the RAF loop that runs LOD ticks every `TILE_UPDATE_INTERVAL_MS`.
+  pan, and the RAF loop that runs the tile tick on every camera move / landed tile.
 - `groundPan.ts` — left-drag ground-anchored pan (raycast the grabbed terrain point under the
   cursor the whole drag) with a post-release fling.
 
-## The three-stage tile pipeline (tileManager.ts)
+## Tile pipeline
 
-`updateVisibleTiles()` runs one tick every 150ms:
-
-1. **LOD stage** — `selectLeafTiles(camera, meta, controls.target)` → the desired leaf set.
-2. **Load & cache stage** — fires background loads (height `.bin` + decoded color `.avif`) for
-   every desired leaf and its coarser ancestors into `dataCache` (raw data only, no mesh), then
-   computes `computeFallbackCover()`: the finest set of _already-cached_ tiles covering the
-   desired set with no holes.
-3. **Generation stage** — for each cover tile, builds the mesh/geometry/material (memoized in
-   `builtTiles`), then mounts/unmounts to match the cover. Unmounted tiles keep their built
-   resources so a revisit re-mounts without rebuilding. Coarse tiles (z ≤ `CACHE_MAX_ZOOM`) stay
-   cached; finer ones are evicted on unmount (the browser HTTP cache is the victim cache).
-
-The cover swap is the "2×2 swap only when fully loaded" behavior: a coarse ancestor stays mounted
-until all four of its finer replacements have loaded, so zooming never flashes a hole.
-
-## LOD selection (lod.ts)
-
-- **Rule 1 (vision rings from the orbit point)** — `controls.target`'s XZ is the "lod0 point".
-  Each zoom z has a circular vision ring around it, radius = half `RING_EXTENT_*_MULTIPLIER` × that
-  zoom's tile width (finest active zoom uses the tighter `FINEST` factor). The quadtree is walked
-  top-down; a tile at zoom z is a leaf once the _next finer_ zoom's ring misses its square hitbox,
-  giving a compact max-zoom core under the orbit point with symmetric rings cascading out.
-- **Rule 2 (altitude cap, overrides rule 1)** — `camera.position.y - oceanLevel` caps the max
-  zoom, scaled linearly across the full zoom-out range, so flying high never selects fine LODs.
-- **Frustum cull** — nodes fully outside the camera's frustum are skipped outright (no load).
-
-## Camera & controls (scene.ts + groundPan.ts)
-
-- `OrbitControls` with damping; bindings `LEFT: null` (pan is handled separately), `MIDDLE: DOLLY`,
-  `RIGHT: ROTATE`; `enablePan = false`, `enableZoom = false`.
-- **Wheel zoom** is custom inertial _exponential_: wheel deltas accumulate into a log-distance
-  `zoomLog`, applied each frame as `distance *= exp(zoomLog)` and damped (uniform scroll feel at
-  every zoom, with glide).
-- **Ground-anchored pan** raycasts the terrain on left-drag and keeps the grabbed point under the
-  cursor; the recent drag motion seeds a decaying fling on release.
-- Rotate speed and look-up cap (`maxPolarAngle`) are lerped by the current zoom fraction in
-  `update(dt)`.
+See `rule://three-map` ("Tile pipeline", "LOD selection", "View switch"): screen-space LOD with a
+prefetch ring, a priority load queue over a pinned base layer, per-leaf cropped-ancestor fallback so
+loaded high-res tiles never revert to coarse ones, reversed-Z depth with dynamic clip planes.
 
 ## Wiring into the app
 
@@ -77,7 +44,7 @@ until all four of its finer replacements have loaded, so zooming never flashes a
   (`src/lib/components/Map/Map/ThreeMapWrapper.svelte`) creates it in `onMount` and disposes it on
   unmount (`dispose()` cancels RAF, removes listeners, disposes the renderer).
 - `Map.svelte` renders `ThreeMapWrapper` in both modes and flips its `view` prop (`'ortho'` 2D /
-  `'perspective'` 3D); the wrapper re-creates the scene on a switch and carries the viewport over.
+  `'perspective'` 3D); the wrapper cross-fades to a new scene on a switch (3D first glides top-down), carrying the viewport over.
   POI layers, vector overlays, the coordinate picker and the input callbacks are all wired there.
 
 ## Asset URLs

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Renderer } from 'three/webgpu';
-import { COLOR_MAX_ZOOM, SKIRT_DROP } from './constants.ts';
+import { COLOR_MAX_ZOOM } from './constants.ts';
+import { collinearRuns, greedyRects, type QuadRect } from './greedyMesh.ts';
 import { rawHeightToWorldZMeters } from './heightmap.ts';
 
 // Colour and height tiles are re-baked per game version; the directory name is the cache
@@ -66,102 +67,244 @@ export function loadColorTexture(
   return promise;
 }
 
+/** A square on the ground plane, world metres. */
+export interface WorldRect {
+  worldX0: number;
+  worldZ0: number;
+  tileSize: number;
+}
+
+/** How a tile's skirt hangs. */
+export interface SkirtSpec {
+  /** World height every skirt ends at (below the lowest terrain), so all tiles share one floor. */
+  floorY: number;
+  /** Metres a seam skirt leans outward per metre of drop; 0 is a vertical wall. */
+  flare: number;
+  /** The lean runs over this many metres of drop, then the skirt hangs straight down. */
+  knee: number;
+  /** The whole map: edges on its border stay vertical (nothing lies beyond them to lean under). */
+  bounds: WorldRect;
+}
+
+/**
+ * Terrain patch over `leaf`, sampled from the height tile `raw` that covers `source` (the same
+ * rect for a real tile; an ancestor's larger rect for a crop). A crop resamples the ancestor's
+ * heights bilinearly over the leaf's footprint at full grid resolution and addresses the matching
+ * sub-rectangle of the ancestor's colour texture through its UVs, so the patch shares the texture
+ * and never overlaps its neighbours. The skirt hides the seam to a patch of another zoom.
+ *
+ * One pipeline for every tile: choose the quads (`greedyRects` merges exactly planar ground, a
+ * tile whose samples are all equal is just the one quad covering it), then build only the vertices
+ * those quads and the skirt need. A flat ocean tile is therefore four corners and four skirt quads,
+ * not a special case. Only real tiles are merged: a crop's bilinear samples are not on the integer
+ * lattice, so it keeps every cell unless it is flat.
+ */
 export function buildTileGeometry(
   rawHeights: Uint16Array,
-  worldX0: number,
-  worldZ0: number,
-  tileWorldSize: number,
+  leaf: WorldRect,
+  source: WorldRect,
+  skirt: SkirtSpec,
 ): THREE.BufferGeometry {
   const haloSize = Math.round(Math.sqrt(rawHeights.length));
   if (haloSize * haloSize !== rawHeights.length) {
     throw new Error(`height tile is not square: ${rawHeights.length} samples`);
   }
   const innerSize = haloSize - 2;
-  const flat = rawHeights.every((h) => h === rawHeights[0]);
-  const N = flat ? 2 : innerSize;
-  const mainCount = N * N;
-  const skirtCount = 4 * N;
-  const total = mainCount + skirtCount;
+  const N = innerSize;
+  const cells = N - 1;
+  const sampleSpacing = source.tileSize / (innerSize - 1);
+  const last = haloSize - 1;
+  const lattice =
+    leaf.tileSize === source.tileSize &&
+    leaf.worldX0 === source.worldX0 &&
+    leaf.worldZ0 === source.worldZ0;
 
-  const positions = new Float32Array(total * 3);
-  const normals = new Float32Array(total * 3);
-  const uvs = new Float32Array(total * 2);
-  const baseGradX = new Float32Array(total);
-  const baseGradZ = new Float32Array(total);
+  /** Bilinear raw sample at fractional halo coordinates (an exact integer on the sample lattice). */
+  function rawAt(hx: number, hy: number): number {
+    const cx = Math.min(Math.max(hx, 0), last);
+    const cy = Math.min(Math.max(hy, 0), last);
+    const x0 = Math.min(Math.floor(cx), last - 1);
+    const y0 = Math.min(Math.floor(cy), last - 1);
+    const fx = cx - x0;
+    const fy = cy - y0;
+    const h00 = rawHeights[y0 * haloSize + x0];
+    const h10 = rawHeights[y0 * haloSize + x0 + 1];
+    const h01 = rawHeights[(y0 + 1) * haloSize + x0];
+    const h11 = rawHeights[(y0 + 1) * haloSize + x0 + 1];
+    return (h00 * (1 - fx) + h10 * fx) * (1 - fy) + (h01 * (1 - fx) + h11 * fx) * fy;
+  }
+  const heightAt = (hx: number, hy: number): number => rawHeightToWorldZMeters(rawAt(hx, hy));
 
-  const sampleSpacing = tileWorldSize / (innerSize - 1);
+  /** Halo coordinates of grid column/row `i`: the exact lattice for a real tile. */
+  const haloOf = (i: number, leaf0: number, source0: number): number => {
+    if (lattice) return i + 1;
+    const world = leaf0 + (i / (N - 1)) * leaf.tileSize;
+    return ((world - source0) / source.tileSize) * (innerSize - 1) + 1;
+  };
+  const hxOf = (col: number): number => haloOf(col, leaf.worldX0, source.worldX0);
+  const hyOf = (row: number): number => haloOf(row, leaf.worldZ0, source.worldZ0);
 
-  function heightAtHalo(hx: number, hy: number): number {
-    return rawHeightToWorldZMeters(rawHeights[hy * haloSize + hx]);
+  /** True when every sample the patch reads (bilinear taps and gradient taps) is equal. */
+  function isFlat(): boolean {
+    const x0 = Math.max(Math.floor(Math.min(hxOf(0), hxOf(N - 1))) - 1, 0);
+    const x1 = Math.min(Math.ceil(Math.max(hxOf(0), hxOf(N - 1))) + 1, last);
+    const y0 = Math.max(Math.floor(Math.min(hyOf(0), hyOf(N - 1))) - 1, 0);
+    const y1 = Math.min(Math.ceil(Math.max(hyOf(0), hyOf(N - 1))) + 1, last);
+    const first = rawHeights[y0 * haloSize + x0];
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) if (rawHeights[y * haloSize + x] !== first) return false;
+    }
+    return true;
   }
 
-  for (let row = 0; row < N; row++) {
-    const v = row / (N - 1);
-    const hy = Math.round(v * (innerSize - 1)) + 1;
-    for (let col = 0; col < N; col++) {
-      const u = col / (N - 1);
-      const hx = Math.round(u * (innerSize - 1)) + 1;
-      const idx = row * N + col;
-
-      const y = heightAtHalo(hx, hy);
-      positions[idx * 3 + 0] = worldX0 + u * tileWorldSize;
-      positions[idx * 3 + 1] = y;
-      positions[idx * 3 + 2] = worldZ0 + v * tileWorldSize;
-      baseGradX[idx] = (heightAtHalo(hx + 1, hy) - heightAtHalo(hx - 1, hy)) / (2 * sampleSpacing);
-      baseGradZ[idx] = (heightAtHalo(hx, hy + 1) - heightAtHalo(hx, hy - 1)) / (2 * sampleSpacing);
-      uvs[idx * 2 + 0] = u;
-      uvs[idx * 2 + 1] = v;
+  // 1. The quads.
+  const flat = isFlat();
+  let rects: QuadRect[];
+  if (flat) {
+    rects = [{ row: 0, col: 0, rows: cells, cols: cells }];
+  } else if (lattice) {
+    rects = greedyRects(rawHeights, N);
+  } else {
+    rects = [];
+    for (let row = 0; row < cells; row++) {
+      for (let col = 0; col < cells; col++) rects.push({ row, col, rows: 1, cols: 1 });
     }
   }
 
-  const edges = [
-    { base: mainCount + 0 * N, mainIndices: Array.from({ length: N }, (_, col) => col) },
-    {
-      base: mainCount + 1 * N,
-      mainIndices: Array.from({ length: N }, (_, col) => (N - 1) * N + col),
-    },
-    { base: mainCount + 2 * N, mainIndices: Array.from({ length: N }, (_, row) => row * N) },
-    {
-      base: mainCount + 3 * N,
-      mainIndices: Array.from({ length: N }, (_, row) => row * N + (N - 1)),
-    },
-  ];
-  for (const edge of edges) {
-    edge.mainIndices.forEach((mainIdx, i) => {
-      const sIdx = edge.base + i;
-      positions[sIdx * 3 + 0] = positions[mainIdx * 3 + 0];
-      positions[sIdx * 3 + 1] = positions[mainIdx * 3 + 1] - SKIRT_DROP;
-      positions[sIdx * 3 + 2] = positions[mainIdx * 3 + 2];
-      baseGradX[sIdx] = baseGradX[mainIdx];
-      baseGradZ[sIdx] = baseGradZ[mainIdx];
-      uvs[sIdx * 2 + 0] = uvs[mainIdx * 2 + 0];
-      uvs[sIdx * 2 + 1] = uvs[mainIdx * 2 + 1];
-    });
+  // 2. Only the vertices they need.
+  const capacity = N * N + 8 * N;
+  const positions = new Float32Array(capacity * 3);
+  const uvs = new Float32Array(capacity * 2);
+  const gradX = new Float32Array(capacity);
+  const gradZ = new Float32Array(capacity);
+  let count = 0;
+  const mainIndex = new Int32Array(N * N).fill(-1);
+
+  function mainVertex(row: number, col: number): number {
+    const key = row * N + col;
+    if (mainIndex[key] >= 0) return mainIndex[key];
+    const id = count++;
+    mainIndex[key] = id;
+    const worldX = leaf.worldX0 + (col / (N - 1)) * leaf.tileSize;
+    const worldZ = leaf.worldZ0 + (row / (N - 1)) * leaf.tileSize;
+    const srcU = (worldX - source.worldX0) / source.tileSize;
+    const srcV = (worldZ - source.worldZ0) / source.tileSize;
+    const hx = hxOf(col);
+    const hy = hyOf(row);
+    positions[id * 3 + 0] = worldX;
+    positions[id * 3 + 1] = heightAt(hx, hy);
+    positions[id * 3 + 2] = worldZ;
+    gradX[id] = (heightAt(hx + 1, hy) - heightAt(hx - 1, hy)) / (2 * sampleSpacing);
+    gradZ[id] = (heightAt(hx, hy + 1) - heightAt(hx, hy - 1)) / (2 * sampleSpacing);
+    uvs[id * 2 + 0] = srcU;
+    uvs[id * 2 + 1] = srcV;
+    return id;
   }
 
   const indices: number[] = [];
-  for (let row = 0; row < N - 1; row++) {
-    for (let col = 0; col < N - 1; col++) {
-      const a = row * N + col;
-      const b = a + 1;
-      const c = a + N;
-      const d = c + 1;
-      indices.push(a, c, b, b, c, d);
-    }
+  for (const { row, col, rows, cols } of rects) {
+    const a = mainVertex(row, col);
+    const b = mainVertex(row, col + cols);
+    const c = mainVertex(row + rows, col);
+    const d = mainVertex(row + rows, col + cols);
+    indices.push(a, c, b, b, c, d);
   }
-  for (const edge of edges) {
-    for (let i = 0; i < edge.mainIndices.length - 1; i++) {
-      const m0 = edge.mainIndices[i];
-      const m1 = edge.mainIndices[i + 1];
-      const s0 = edge.base + i;
-      const s1 = edge.base + i + 1;
-      indices.push(m0, s0, m1, m1, s0, s1);
+
+  // 3. The skirt: one quad per run of an edge that stays exactly linear (a flat edge is one).
+  const edgeCells: ((i: number) => [number, number])[] = [
+    (i) => [0, i],
+    (i) => [N - 1, i],
+    (i) => [i, 0],
+    (i) => [i, N - 1],
+  ];
+  // Outward direction (x, z) of each edge, and whether it lies on the map border.
+  const BORDER = 1e-6;
+  const east = leaf.worldX0 + leaf.tileSize;
+  const south = leaf.worldZ0 + leaf.tileSize;
+  const outward: [number, number, boolean][] = [
+    [0, -1, leaf.worldZ0 <= skirt.bounds.worldZ0 + BORDER],
+    [0, 1, south >= skirt.bounds.worldZ0 + skirt.bounds.tileSize - BORDER],
+    [-1, 0, leaf.worldX0 <= skirt.bounds.worldX0 + BORDER],
+    [1, 0, east >= skirt.bounds.worldX0 + skirt.bounds.tileSize - BORDER],
+  ];
+  const outline: number[] = [];
+  // The first two edges (north row, then south row) and the last two (west, east column) run in
+  // +x / +z; the north and east walls would then face into the tile, so they are wound the other way.
+  const inward = [true, false, false, true];
+  for (const [edgeIndex, cell] of edgeCells.entries()) {
+    const [dirX, dirZ, onBorder] = outward[edgeIndex];
+    let runs: [number, number][] = [[0, N - 1]];
+    if (!flat) {
+      const raw: number[] = [];
+      const gx: number[] = [];
+      const gz: number[] = [];
+      for (let i = 0; i < N; i++) {
+        const [row, col] = cell(i);
+        const hx = hxOf(col);
+        const hy = hyOf(row);
+        raw.push(rawAt(hx, hy));
+        gx.push((heightAt(hx + 1, hy) - heightAt(hx - 1, hy)) / (2 * sampleSpacing));
+        gz.push((heightAt(hx, hy + 1) - heightAt(hx, hy - 1)) / (2 * sampleSpacing));
+      }
+      runs = collinearRuns(raw, gx, gz);
+    }
+    // Per main vertex: [knee, floor] skirt vertices. The knee leans out; the floor hangs under it.
+    const skirtOf = new Map<number, [number, number]>();
+    const copyAttributes = (to: number, from: number, x: number, y: number, z: number): void => {
+      positions[to * 3 + 0] = x;
+      positions[to * 3 + 1] = y;
+      positions[to * 3 + 2] = z;
+      gradX[to] = gradX[from];
+      gradZ[to] = gradZ[from];
+      uvs[to * 2 + 0] = uvs[from * 2 + 0];
+      uvs[to * 2 + 1] = uvs[from * 2 + 1];
+    };
+    const skirtVertices = (m: number): [number, number] => {
+      let pair = skirtOf.get(m);
+      if (pair === undefined) {
+        const x = positions[m * 3 + 0];
+        const y = positions[m * 3 + 1];
+        const z = positions[m * 3 + 2];
+        const kneeDrop = onBorder ? 0 : Math.min(skirt.knee, y - skirt.floorY);
+        const lean = kneeDrop * skirt.flare;
+        // A border skirt has no lean, so no knee: it is one wall from the edge to the floor.
+        let knee = -1;
+        if (!onBorder) {
+          knee = count++;
+          copyAttributes(knee, m, x + dirX * lean, y - kneeDrop, z + dirZ * lean);
+        }
+        const floor = count++;
+        copyAttributes(floor, m, x + dirX * lean, skirt.floorY, z + dirZ * lean);
+        pair = [knee, floor];
+        skirtOf.set(m, pair);
+      }
+      return pair;
+    };
+    /** A quad between two rows of vertices, wound so its front faces out of the tile. */
+    const strip = (a0: number, a1: number, b0: number, b1: number): void => {
+      if (inward[edgeIndex]) indices.push(a0, a1, b0, a1, b1, b0);
+      else indices.push(a0, b0, a1, a1, b0, b1);
+    };
+    for (const [i0, i1] of runs) {
+      const m0 = mainVertex(...cell(i0));
+      const m1 = mainVertex(...cell(i1));
+      const [k0, f0] = skirtVertices(m0);
+      const [k1, f1] = skirtVertices(m1);
+      if (onBorder) {
+        // Nothing lies beyond the map edge to lean under: one vertical wall to the floor.
+        strip(m0, m1, f0, f1);
+      } else {
+        strip(m0, m1, k0, k1);
+        strip(k0, k1, f0, f1);
+      }
+      outline.push(m0, m1);
     }
   }
 
-  for (let i = 0; i < baseGradX.length; i++) {
-    const nx = -baseGradX[i];
-    const nz = -baseGradZ[i];
+  const normals = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const nx = -gradX[i];
+    const nz = -gradZ[i];
     const len = Math.hypot(nx, 1, nz);
     normals[i * 3 + 0] = nx / len;
     normals[i * 3 + 1] = 1 / len;
@@ -169,10 +312,12 @@ export function buildTileGeometry(
   }
 
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions.slice(0, count * 3), 3));
+  geometry.setAttribute('uv', new THREE.BufferAttribute(uvs.slice(0, count * 2), 2));
   geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
   geometry.setIndex(indices);
+  // Footprint border as vertex-index pairs, for the debug outline.
+  geometry.userData.outline = outline;
 
   return geometry;
 }

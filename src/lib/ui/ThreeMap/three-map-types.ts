@@ -17,23 +17,18 @@ export interface TilesMeta {
 
 export type LeafTile = readonly [z: number, x: number, y: number];
 
-export interface RingExtents {
-  maxZoomByAltitude: number;
-  cellSize: number;
-  orbitCX: number;
-  orbitCY: number;
-  ringExtent: number[];
-}
-
 export interface ActiveTile {
   mesh: THREE.Mesh;
   /** The tile's own terrain geometry; null for flat tiles, which share one unit square. */
   geometry: THREE.BufferGeometry | null;
   material: THREE.Material;
   texture: THREE.Texture;
+  /** The footprint this patch covers (the tile's own, or the leaf a crop fills). */
   z: number;
   x: number;
   y: number;
+  /** Zoom of the data actually drawn: below `z` while a coarser ancestor stands in. */
+  dataZ: number;
 }
 
 export interface RawTilesJson {

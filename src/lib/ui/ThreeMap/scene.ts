@@ -5,14 +5,16 @@ import {
   CAMERA_FOV_DEG,
   FOG_FAR,
   FOG_NEAR,
+  OCEAN_OPACITY,
   ORTHO_BACKGROUND,
   SUN_DISTANCE,
+  SWITCH_GLIDE_S,
   TILE_UPDATE_INTERVAL_MS,
   TIME_OF_DAY_MS,
 } from './constants.ts';
 import type { CameraRig, MapControls, ZoomAnchor } from './cameraRig.ts';
 import { createOrthoRig, type OrthoRig } from './orthoRig.ts';
-import { createPerspectiveRig } from './perspectiveRig.ts';
+import { createPerspectiveRig, type PerspectiveRig } from './perspectiveRig.ts';
 import { createSelectionPan, type SelectionPan } from './selectionPan.ts';
 import { motorTownSun } from './sun.ts';
 import { createGroundPan } from './groundPan.ts';
@@ -75,6 +77,19 @@ export interface ThreeMapScene {
   /** Zoom buttons: a glide of `logStep` log-units (positive zooms out, negative in), about the
    * canvas centre unless an anchor (CSS px from the centre, y down) is given. */
   stepBy: (logStep: number, anchor?: ZoomAnchor) => void;
+  /** Eases the camera to the pose the other view opens at (3D: north-up, straight down at the same
+   * scale) before a view switch. Resolves at once in 2D, which is already there. */
+  prepareForSwitch: () => Promise<void>;
+  /** Resolves once the first frame has drawn with every visible tile at its own resolution (or
+   * after `timeoutMs`), so a cross-fade never starts on a half-loaded map. */
+  whenReady: (timeoutMs?: number) => Promise<void>;
+  /** Dev-only debug readout input: mounted-terrain and last-frame triangle counts. */
+  getRenderStats: () => {
+    terrainTriangles: number;
+    patches: number;
+    frameTriangles: number;
+    drawCalls: number;
+  };
   /** Schedules a render. The scene draws only when something changed (camera moved,
    * tiles swapped, a buffer was written...), so anything that mutates scene state from
    * outside - a track editor adding a gate, say - must call this afterwards. */
@@ -129,13 +144,19 @@ export function createOceanQuad(
   }
   const geometry = new THREE.PlaneGeometry(meta.widthMeters, meta.heightMeters);
   geometry.rotateX(-Math.PI / 2);
+  // Terrain below the ocean level shows through the water, tinted. With a reversed-Z depth buffer
+  // the surface no longer z-fights the shoreline, so it can be a real water layer.
   const material = new THREE.MeshStandardMaterial({
     color: 0x2f7fa8,
     roughness: 0.2,
     metalness: 0.05,
     transparent: true,
-    opacity: 0.15,
-    side: THREE.DoubleSide,
+    opacity: OCEAN_OPACITY,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
+    side: THREE.FrontSide,
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.y = meta.oceanLevelMeters;
@@ -161,8 +182,9 @@ export function createThreeMapScene(
 ): ThreeMapScene {
   const view = opts.view ?? 'perspective';
   const isOrtho = view === 'ortho';
-  // Log depth is for the 3D clip range (30..100000); the flat view depth-tests nothing.
-  const renderer = new WebGPURenderer({ antialias: true, logarithmicDepthBuffer: !isOrtho });
+  // 3D uses a reversed-Z depth buffer (precision where the camera is, no seams between tiles of
+  // different LOD) with clip planes that follow the camera; the flat view depth-tests nothing.
+  const renderer = new WebGPURenderer({ antialias: true, reversedDepthBuffer: !isOrtho });
   renderer.setPixelRatio(window.devicePixelRatio);
   renderer.setSize(container.clientWidth, container.clientHeight);
   // 3D: sky over the horizon. 2D: OL's map background, which is what shows past the map edge.
@@ -203,6 +225,7 @@ export function createThreeMapScene(
   const initialWorld = opts.initialView ? pxToWorldXZ(opts.initialView.center, meta) : undefined;
   let ortho: OrthoRig | undefined;
   let rig: CameraRig;
+  let perspectiveRig: PerspectiveRig | undefined;
   if (isOrtho) {
     ortho = createOrthoRig(renderer, meta, {
       size,
@@ -214,7 +237,8 @@ export function createThreeMapScene(
     });
     rig = ortho;
   } else {
-    rig = createPerspectiveRig(renderer, meta, opts.minDistance);
+    perspectiveRig = createPerspectiveRig(renderer, meta, opts.minDistance);
+    rig = perspectiveRig;
     scene.fog = new THREE.Fog(backgroundColor, FOG_NEAR, FOG_FAR);
     scene.add(new THREE.HemisphereLight(0xbfe0ff, 0x4a3d2a, 8));
     const sun = new THREE.DirectionalLight(0xfff3df, 6);
@@ -264,12 +288,17 @@ export function createThreeMapScene(
     scene,
     meta,
     renderer,
-    camera,
     controls,
     loadingManager.abortController.signal,
     loadingManager,
     invalidate,
-    ortho ? { kind: 'flat', camera: ortho.camera, zoom: ortho.zoom } : { kind: 'terrain' },
+    ortho
+      ? { kind: 'flat', camera: ortho.camera, zoom: ortho.zoom }
+      : {
+          kind: 'terrain',
+          camera: camera as THREE.PerspectiveCamera,
+          viewHeight: () => size.height,
+        },
   );
   const selectionPan = createSelectionPan(renderer.domElement, camera, controls);
   const panPhys = createGroundPan(
@@ -351,10 +380,14 @@ export function createThreeMapScene(
   /** False until the animation loop has run once: the renderer awaits its backend init
    * (WebGPU, or the WebGL2 fallback) before the first frame, and cannot draw earlier. */
   let ready = false;
+  /** Renderer counters reset at the start of every frame, so keep the last frame's totals. */
+  const lastFrame = { triangles: 0, drawCalls: 0 };
 
   function renderNow(): void {
     dirty = false;
     renderer.render(scene, camera);
+    lastFrame.triangles = renderer.info.render.triangles;
+    lastFrame.drawCalls = renderer.info.render.drawCalls;
   }
 
   /** The canvas size and ratio last applied; only a change in them costs a `setSize`. */
@@ -405,6 +438,9 @@ export function createThreeMapScene(
 
   const _buffer = new THREE.Vector2();
   let lastTileUpdate = 0;
+  let seenLoadVersion = -1;
+  let framesDrawn = 0;
+  const readyWaiters = new Set<() => void>();
   let lastFrameTime = 0;
 
   function animate(now: number): void {
@@ -426,10 +462,15 @@ export function createThreeMapScene(
       }
     }
     rig.update(dt);
-    // The 3D LOD walk is heavy enough to run on an interval; the flat cover is a rectangle of
-    // tiles, cheap enough to follow every camera move so panning never outruns the mounted tiles.
-    if (now - lastTileUpdate > TILE_UPDATE_INTERVAL_MS || (isOrtho && cameraMoved)) {
+    // Tiles follow every camera move and every landed tile, so panning never outruns the mounted
+    // set; the interval is only an idle heartbeat (re-ranking loads, retrying failed ones).
+    if (
+      cameraMoved ||
+      tileManager.loadVersion !== seenLoadVersion ||
+      now - lastTileUpdate > TILE_UPDATE_INTERVAL_MS
+    ) {
       lastTileUpdate = now;
+      seenLoadVersion = tileManager.loadVersion;
       refreshVisibleTiles();
     }
     cameraMoved = false;
@@ -447,6 +488,8 @@ export function createThreeMapScene(
     shortcutZones.snap(camera, _buffer);
     for (const fn of frameCallbacks) fn();
     renderNow();
+    framesDrawn++;
+    if (tileManager.settled) for (const resolve of [...readyWaiters]) resolve();
   }
   // setAnimationLoop drives the frame AND the node-material update pass, and awaits the
   // async backend init (WebGPU or, on unsupported browsers, the WebGL2 fallback) before
@@ -479,7 +522,26 @@ export function createThreeMapScene(
       return () => frameCallbacks.delete(fn);
     },
     selectionPan,
+    getRenderStats: () => ({
+      terrainTriangles: tileManager.terrainTriangles,
+      patches: tileManager.activeTiles.size,
+      frameTriangles: lastFrame.triangles,
+      drawCalls: lastFrame.drawCalls,
+    }),
     stepBy: (logStep, anchor) => rig.stepBy(logStep, anchor),
+    prepareForSwitch: () => perspectiveRig?.animateToTopDown(SWITCH_GLIDE_S) ?? Promise.resolve(),
+    whenReady(timeoutMs = 2500) {
+      return new Promise<void>((resolve) => {
+        const done = (): void => {
+          clearTimeout(timer);
+          readyWaiters.delete(done);
+          resolve();
+        };
+        const timer = setTimeout(done, timeoutMs);
+        readyWaiters.add(done);
+        if (framesDrawn > 0 && tileManager.settled) done();
+      });
+    },
     invalidate,
     dispose() {
       // Kill in-flight tile fetches/texture loads first: their continuations check the
@@ -490,6 +552,7 @@ export function createThreeMapScene(
       stopWatchingFonts();
       controls.removeEventListener('change', onCameraChange);
       rig.dispose();
+      for (const resolve of [...readyWaiters]) resolve();
       resizeCallbacks.clear();
       frameCallbacks.clear();
       panPhys.dispose();

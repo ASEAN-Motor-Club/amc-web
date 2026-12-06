@@ -75,6 +75,9 @@
     shortcutZoneLabels: true,
     areaName: true,
     areaBound: false,
+    debugWireframe: false,
+    debugTileLevel: false,
+    debugStats: false,
     jobOnly: false,
     houseVacantOnly: false,
     houseSevereOnly: false,
@@ -291,6 +294,15 @@
       case PoiType.AreaBound:
         mapState.areaBound = !mapState.areaBound;
         break;
+      case PoiType.DebugWireframe:
+        mapState.debugWireframe = !mapState.debugWireframe;
+        break;
+      case PoiType.DebugTileLevel:
+        mapState.debugTileLevel = !mapState.debugTileLevel;
+        break;
+      case PoiType.DebugStats:
+        mapState.debugStats = !mapState.debugStats;
+        break;
     }
   };
 
@@ -475,7 +487,14 @@
       <Search {pinsData} {playerData} {houseData} />
     </div>
 
-    <PoiPanel {mapState} {havePins} {haveTeleports} {haveShortcutZones} onToggle={handlePoiToggle}>
+    <PoiPanel
+      {mapState}
+      {havePins}
+      {haveTeleports}
+      {haveShortcutZones}
+      {threeDMode}
+      onToggle={handlePoiToggle}
+    >
       <!-- The pick readout shares the POI stack so it never overlaps the trigger or the card. -->
       {#snippet footer()}
         {#if pickMode}

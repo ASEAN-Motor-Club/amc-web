@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { dev } from '$app/env';
   import * as THREE from 'three';
   import type { DeliveryJob, DepotData, HouseData } from '#lib/api/types.ts';
   import { hasSevereDepot } from '#lib/api/depot.ts';
@@ -30,12 +31,14 @@
     type ThreeMapScene,
   } from '#lib/ui/ThreeMap/scene.ts';
   import {
+    MAP_FADE_MS,
     ORTHO_ZOOM_BUTTON_LOG_STEP,
     SELECTION_PAN_DURATION_S,
     ZOOM_BUTTON_LOG_STEP,
   } from '#lib/ui/ThreeMap/constants.ts';
   import { TILES_META } from '#lib/ui/ThreeMap/heightmap.ts';
   import { gameCoordToWorld, worldXZToGamePlane } from '#lib/ui/ThreeMap/coords.ts';
+  import { formatDebugStats } from '#lib/ui/ThreeMap/debugStats.ts';
   import type { MapViewState } from '#lib/ui/ThreeMap/view.ts';
   import { PoiState } from '#lib/ui/ThreeMap/poi.ts';
   import type { PoiMarker, PoiInput } from '#lib/ui/ThreeMap/poiManager.ts';
@@ -308,6 +311,38 @@
     if (!three) return;
     three.areaBounds.setVisible(mapState.areaBound);
   });
+  // Dev-only readout: camera pose and triangle counts, refreshed a few times a second while the
+  // map draws (an idle map issues no frames, so the text is simply left as it was).
+  let debugText = $state('');
+  $effect(() => {
+    const scene = three;
+    if (!dev || !scene || !mapState.debugStats) {
+      debugText = '';
+      return;
+    }
+    const read = (): string =>
+      formatDebugStats({
+        position: scene.camera.position,
+        target: scene.controls.target,
+        rotation: scene.camera.rotation,
+        ...scene.getRenderStats(),
+      });
+    debugText = read();
+    let last = 0;
+    return scene.onFrame(() => {
+      const now = performance.now();
+      if (now - last < 250) return;
+      last = now;
+      debugText = read();
+    });
+  });
+  $effect(() => {
+    if (!three) return;
+    three.tileManager.setDebug({
+      wireframe: mapState.debugWireframe,
+      tileLevel: mapState.debugTileLevel,
+    });
+  });
   $effect(() => {
     if (!three) return;
     three.shortcutZones.setZones(shortcutZoneData);
@@ -538,20 +573,26 @@
     onRightClick?.(markerFeature(hoveredMarker));
   }
 
-  /** Where the map was looking when the scene it belonged to was torn down: a view switch
-   * re-creates the scene (a scene's camera type is fixed) and reopens at the same place. */
-  let carriedView: MapViewState | undefined = untrack(() => initialView);
+  /** True while one view is handing over to the other: the toggle waits. */
+  let switching = $state(false);
+  /** The scene being faded out, kept alive until the new one is fully opaque. */
+  let leaving: ThreeMapScene | undefined;
+  let unbindInput: (() => void) | undefined;
+  let destroyed = false;
+  /** A function, so a check after an `await` is not narrowed away by control-flow analysis. */
+  const isDestroyed = (): boolean => destroyed;
 
-  // The scene lives as long as the component and the view: switching `view` disposes the old scene
-  // first (freeing its WebGL context) and mounts the new one where the old one was looking.
-  $effect(() => {
-    const kind = view;
-    const scene = createThreeMapScene(container, {
-      view: kind,
-      initialView: carriedView,
-      viewportElement: viewportEl,
-    });
-    three = scene;
+  /** Canvases of both scenes are stacked at the container's top-left while they cross-fade. */
+  function placeCanvas(scene: ThreeMapScene): HTMLCanvasElement {
+    const canvas = scene.renderer.domElement;
+    canvas.style.position = 'absolute';
+    canvas.style.top = '0';
+    canvas.style.left = '0';
+    return canvas;
+  }
+
+  /** Wires the pointer bridge to a scene's canvas; returns the matching unwire. */
+  function bindInput(scene: ThreeMapScene): () => void {
     const unregisterFollow = scene.onFrame(followHover);
     const dom = scene.renderer.domElement;
     dom.addEventListener('pointermove', onPointerMove);
@@ -559,20 +600,95 @@
     dom.addEventListener('pointerup', onPointerUp);
     dom.addEventListener('pointercancel', onPointerCancel);
     dom.addEventListener('contextmenu', onContextMenu);
-
     return () => {
-      carriedView = scene.getViewState();
       unregisterFollow();
       dom.removeEventListener('pointermove', onPointerMove);
       dom.removeEventListener('pointerdown', onPointerDown);
       dom.removeEventListener('pointerup', onPointerUp);
       dom.removeEventListener('pointercancel', onPointerCancel);
       dom.removeEventListener('contextmenu', onContextMenu);
-      scene.dispose();
-      three = undefined;
       press = undefined;
       hoveredMarker = undefined;
     };
+  }
+
+  const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+  /**
+   * Hands the map over to the `kind` view like Google Maps does. 3D -> 2D first glides the camera
+   * to a north-up, straight-down pose at the same scale; the new scene then opens at exactly that
+   * view, hidden, and fades in over the old one once its tiles are drawn. The old scene is only
+   * disposed after the fade, so the map is never blank and never flashes.
+   */
+  async function showView(kind: MapViewKind): Promise<void> {
+    const previous = three;
+    if (previous?.view === kind) return;
+    if (!previous) {
+      const scene = createThreeMapScene(container, {
+        view: kind,
+        initialView,
+        viewportElement: viewportEl,
+      });
+      placeCanvas(scene);
+      unbindInput = bindInput(scene);
+      three = scene;
+      return;
+    }
+    switching = true;
+    try {
+      const animate = !prefersReducedMotion.current;
+      if (animate) await previous.prepareForSwitch();
+      if (isDestroyed()) return;
+      const next = createThreeMapScene(container, {
+        view: kind,
+        initialView: previous.getViewState(),
+        viewportElement: viewportEl,
+      });
+      const nextCanvas = placeCanvas(next);
+      const previousCanvas = previous.renderer.domElement;
+      nextCanvas.style.opacity = '0';
+      nextCanvas.style.pointerEvents = 'none';
+      previousCanvas.style.pointerEvents = 'none';
+      // Input and the data effects now belong to the new scene, so its dots and selection are
+      // in place by the time it is shown.
+      unbindInput?.();
+      leaving = previous;
+      unbindInput = bindInput(next);
+      three = next;
+      await next.whenReady();
+      if (isDestroyed()) return;
+      if (animate) {
+        nextCanvas.style.transition = `opacity ${MAP_FADE_MS}ms ease-in-out`;
+        // Force a style flush so the transition runs from 0.
+        void nextCanvas.offsetHeight;
+      }
+      nextCanvas.style.opacity = '1';
+      if (animate) await sleep(MAP_FADE_MS);
+      if (isDestroyed()) return;
+      nextCanvas.style.transition = '';
+      nextCanvas.style.pointerEvents = '';
+      previous.dispose();
+      leaving = undefined;
+    } finally {
+      switching = false;
+    }
+  }
+
+  // The scene lives as long as the component; a change of `view` hands over to the other one.
+  // A view that changes mid-handover is picked up when it finishes.
+  let showing: Promise<void> = Promise.resolve();
+  $effect(() => {
+    const kind = view;
+    showing = showing.then(() => (destroyed ? undefined : untrack(() => showView(kind))));
+  });
+  $effect(() => () => {
+    destroyed = true;
+    unbindInput?.();
+    unbindInput = undefined;
+    leaving?.dispose();
+    leaving = undefined;
+    three?.dispose();
+    three = undefined;
   });
 
   // Positive steps zoom out. 3D: one click is x e^0.2 (~1.22); 2D: one whole zoom level, like OL's
@@ -656,6 +772,11 @@
     class={twMerge('absolute top-0 left-0 h-full w-screen', clsx(propsClass))}
     bind:this={container}
   ></div>
+  {#if dev && debugText}
+    <pre
+      class="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-md bg-gray-900/70 px-3 py-2 font-mono text-xs whitespace-pre text-text-dark"
+      aria-hidden="true">{debugText}</pre>
+  {/if}
   {#if !pipActive}
     <div class="absolute right-4 bottom-4 flex flex-col items-end gap-2">
       {#if isOrtho && enterPip && pipSupported}
@@ -694,6 +815,7 @@
           size="sm"
           icon
           onClick={onToggleMapMode}
+          disabled={switching}
           aria-label={isOrtho ? m['a11y.switch_to_3d']() : m['a11y.switch_to_2d']()}
         >
           <Icon

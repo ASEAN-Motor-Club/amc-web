@@ -19,8 +19,8 @@ The whole in-game map is one renderer with two views, chosen at scene creation
 
 Everything else — dots, labels, area names, zones, delivery lines, the picker pointer, hover/click
 — is shared by both views and camera-agnostic. The mode toggle is the `onToggleMapMode` prop the
-wrapper renders as an icon button above the zoom control; the wrapper re-creates the scene when
-`view` changes and carries the viewport over (see `rule://map`). Picture-in-picture is 2D only: the
+wrapper renders as an icon button above the zoom control; the wrapper hands over to a new scene when
+`view` changes (see "View switch" below and `rule://map`). Picture-in-picture is 2D only: the
 wrapper takes `pipActive`/`enterPip` and shows the PiP button only in the ortho view.
 
 Follow map.md's one-way data flow for everything around this module; this rule covers only the
@@ -78,43 +78,50 @@ The 3D scene keeps the linear pipeline with the output transform.
 ## Constants
 
 Every numeric tunable lives in `constants.ts` (zoom inertia factors, LOD ring multipliers,
-altitude cap bounds, skirt drop, `POI_CONFIG`). Adding a knob means adding it there
+altitude cap bounds, skirt floor margin, `POI_CONFIG`). Adding a knob means adding it there
 — don't hardcode a magic number next to a callsite.
 
-## Tile pipeline (tileManager.ts)
+## Tile pipeline (tileManager.ts, tileLoader.ts, leafCover.ts)
 
-`updateVisibleTiles()` runs once per `TILE_UPDATE_INTERVAL_MS` tick:
+`updateVisibleTiles()` runs on every camera move and every landed tile (`loadVersion`), plus an idle
+heartbeat every `TILE_UPDATE_INTERVAL_MS`:
 
-1. **LOD** — `selectLeafTiles(camera, meta, controls.target)` computes the desired leaf set.
-2. **Load & cache** — background loads (heights `<z>_<x>_<y>.bin`, colors `<z>_<x>_<y>.avif`)
-   for desired leaves _and their coarser ancestors_ land raw-data-only in `dataCache`;
-   `computeFallbackCover()` picks the finest fully-cached hole-free cover.
-3. **Generate & mount** — geometry/material build memoized in `builtTiles`, then mount/unmount
-   to match the cover. Unmounted tiles keep built resources so a revisit remounts free. Coarse
-   tiles (z ≤ `CACHE_MAX_ZOOM`) stay cached; finer ones evict on unmount — the browser HTTP
-   cache is the victim cache.
+1. **LOD** — `selectLeafTiles(camera, meta, viewHeightPx)` returns `render` (leaves touching the real
+   frustum) and `prefetch` (leaves only in a `PREFETCH_FRUSTUM_SCALE`-wider frustum).
+2. **Load** — `tileLoader.want()` takes every wanted tile with a priority: the base layer
+   (z ≤ `BASE_PRELOAD_ZOOM`, pinned, always resident) first, then the ancestors of render leaves, then
+   render leaves nearest the target first, then prefetch. At most `TILE_LOAD_CONCURRENCY` run; a
+   queued tile nobody re-requested for `TILE_LOAD_CANCEL_MS` is dropped; loaded tiles live in an LRU of
+   `TILE_CACHE_MAX` that never evicts base tiles, wanted tiles or tiles a mounted patch draws from.
+3. **Resolve & mount** — `resolveLeaf()` (`leafCover.ts`, pure) turns each render leaf into patches.
 
-The swap invariant: a coarse ancestor stays mounted until **all four** of its finer replacements
-have loaded, so zooming never flashes a hole. Never mount the finer ring partially. Meshes get a
-vertical skirt (`SKIRT_DROP`) hiding LOD-boundary cracks and analytic vertex normals
-(`tileGeometry.ts`). Whatever changes tile-tick ordering must keep `poiManager.syncCovers()`
-running immediately after `updateVisibleTiles()` (see `refreshVisibleTiles` in scene.ts).
+**The per-leaf invariant (replaces "swap when all four children loaded").** A loaded high-res tile is
+never replaced by a coarser one. A leaf draws its own tile if loaded; else, if finer descendants are
+loaded, each child resolves on its own; else a **crop** of the nearest loaded ancestor over just that
+footprint (`buildTileGeometry(raw, leafRect, sourceRect)` resamples the ancestor's heights and
+addresses the matching sub-rectangle of its shared texture). Footprints never overlap, so a tile landing
+only sharpens its own square. Crops are disposed when they leave the screen; real patches stay built
+until their data is evicted. 2D (flat) keeps its exact-cover rule: translucent quads must not overlap.
+
+Skirts hide the seams between patches of
+different zoom. Every skirt ends at one flat floor, `meta.minZ - SKIRT_FLOOR_MARGIN` (a per-tile depth would
+stair-step along the map edge). A skirt on a seam between tiles is wound to face out of the tile and leans outward under
+the neighbour, `SKIRT_FLARE` metres per metre of drop over its first `SKIRT_KNEE` metres, then hangs vertically: a ray
+slipping through a hairline T-junction gap lands on a lit face instead of grazing a wall (dark, back-facing) - do not
+make it a plain vertical drop, and do not lean it the full depth (it pokes slabs out past steep coasts). Skirts on the map
+border (`SkirtSpec.bounds`) stay one vertical wall. The quadtree is balanced 2:1 so those seams are at most one level apart. `ActiveTile`
+has `z/x/y` (the footprint) and `dataZ` (the zoom of the data drawn): tier gates (resident dots, area
+names) key off `dataZ`. Whatever changes tile-tick ordering must keep `poiManager.syncCovers()` running
+immediately after `updateVisibleTiles()` (see `refreshVisibleTiles` in scene.ts).
 
 ## LOD selection (lod.ts)
 
-Two rules inside `selectLeafTiles()`:
-
-- **Vision rings** — `controls.target`'s XZ is the lod0 point; each zoom has a circular ring
-  around it, radius = half `RING_EXTENT_*_MULTIPLIER` × that zoom's tile width (finest active
-  zoom uses the tighter FINEST factor). Walking the quadtree top-down, a node becomes a leaf
-  once the _next finer_ zoom's ring misses its square hitbox — compact core under the orbit
-  point, symmetric cascading rings.
-- **Altitude cap (overrides rings)** — `camera.position.y - oceanLevel` scales the allowed max
-  zoom linearly across `ALTITUDE_CAP_MIN..ALTITUDE_CAP_FULL`; flying high never selects fine
-  LODs.
-
-Frustum-culled nodes never load. Any per-marker coverage logic follows tiles the manager marked
-active (`activeTiles`), like `syncCovers()` does — not a recomputation of the LOD walk.
+Centre-biased screen-space error: a node splits while its projected edge exceeds `LOD_SPLIT_PX`, where
+its distance is camera-to-orbit-target plus `CENTRE_LOD_FALLOFF` x the node's distance from the target. The
+ground under the screen centre gets the finest tiles and detail falls off in rings around it, whatever the
+tilt (plain camera-distance error piles detail at the bottom of the screen). `balanceLeaves()`
+then enforces the 2:1 rule. Frustum-culled nodes never render; per-marker coverage logic follows the
+mounted patches (`activeTiles`), not a recomputation of the LOD walk.
 
 ## Camera & controls (scene.ts + groundPan.ts)
 
@@ -140,8 +147,11 @@ active (`activeTiles`), like `syncCovers()` does — not a recomputation of the 
 - Rotate speed and the look-up cap (`maxPolarAngle`) lerp with the zoom fraction in
   `CameraRig.update(dt)`.
 
-Renderer is `WebGPURenderer` with `logarithmicDepthBuffer` — required by the huge clip range
-(30..100000-ish scene). `renderer.setAnimationLoop` drives ticks, the node-material update
+Renderer is `WebGPURenderer` with a **reversed-Z depth buffer** in 3D (never the logarithmic one: it
+leaves dark crack lines along tile edges and ridges). The perspective rig sets `near`/`far` every frame
+from the camera's height above the highest terrain and the distance to the farthest map corner
+(`updateClipPlanes`), so precision is spent where the camera is. The ocean quad is a real translucent,
+non-depth-writing water layer (`OCEAN_OPACITY`) with `polygonOffset`. `renderer.setAnimationLoop` drives ticks, the node-material update
 pass, and awaits async backend init (WebGL2 fallback when WebGPU is missing); `dispose()`
 cancels it.
 
@@ -284,8 +294,37 @@ construction (`ui/ThreeMap/selectionPan.ts`, `panTo`/`update`). Never "animate" 
 target while also moving the plane you measure against, and guard against parallel-to-plane rays
 (`remainingDistance()` holds instead of stepping toward garbage).
 
+## View switch (wrapper + rig)
+
+Like Google Maps: `showView()` first awaits `scene.prepareForSwitch()` — in 3D `animateToTopDown`
+eases azimuth to north-up, polar angle to 0 and distance to the 2D-equivalent scale over
+`SWITCH_GLIDE_S` (a drag or wheel cancels it) — then creates the new scene at `previous.getViewState()`
+as a hidden, absolutely stacked canvas, awaits `next.whenReady()` (first frame with every visible leaf
+at its own resolution, 2.5 s timeout), fades it in over `MAP_FADE_MS`, and only then disposes the old
+scene. `three`, the pointer bridge and every data effect move to the new scene as soon as it exists;
+the toggle is disabled for the duration. Reduced motion skips the glide and the fade but still holds
+the old frame until the new one is ready.
+
 ## Asset URLs
 
 Tiles serve from `static/map_tiles/{version}/colors/` and `heights/` (the 2D view fetches only
 `colors/`). The color dir is plural — `colors/`, not `color/` (a missed plural was the one real
 port bug).
+
+## Debug overlays (dev builds, 3D only)
+
+Three toggles at the bottom of the POI menu (`PoiType.DebugWireframe` / `DebugTileLevel` / `DebugStats`, gated by `dev`
+like `areaBound`) call `tileManager.setDebug()`. Wireframe draws terrain patches as lines (grid density
+per LOD, skirts). Tile level colours each patch (flat, texture off) by `ActiveTile.dataZ` (`TILE_LEVEL_COLORS`, `debugTint.ts`);
+each patch footprint is outlined (white, red for a crop); a patch that is a crop of a coarser ancestor (`dataZ < z`) is darker, so stand-ins while tiles load
+are visible. Those two only change materials, never the tile set. Stats shows a bottom-centre overlay
+(`debugStats.ts`): camera position/target/rotation, orbit azimuth/tilt/distance, terrain and frame triangles, draw calls.
+
+Terrain meshes are built by one pipeline (`tileGeometry.ts`): pick the quads, then build only the vertices they
+and the skirt use. `greedyRects` (`greedyMesh.ts`) merges a rectangle only while every vertex it covers _and the four
+axis neighbours of each_ (what the normals are differenced from) lie exactly on one plane, compared with `===` on the
+raw 16-bit samples: no tolerance. So heights and lighting match the unmerged mesh exactly, merged edges stay
+collinear with finer neighbours (the border merges, no cracks), and skirt quads span runs of an edge whose height and
+gradient are exactly linear (`collinearRuns`). A tile whose samples are all equal is the same pipeline with one quad
+(four corners plus four skirt quads). Crops (bilinear, off the integer lattice) are not merged unless flat. The debug
+outline reads the border from `geometry.userData.outline`.
