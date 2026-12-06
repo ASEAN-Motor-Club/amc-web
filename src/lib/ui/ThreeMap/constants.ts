@@ -122,9 +122,9 @@ export const TILE_LOAD_CANCEL_MS = 1000;
 export const TILE_CACHE_MAX = 300;
 export const LOOK_UP_ANGLE_FAR_DEG = 60;
 export const LOOK_UP_ANGLE_NEAR_DEG = 90;
-/** Skirt depth: a fraction of the tile edge, never less than the minimum (metres). */
-export const SKIRT_FRACTION = 0.04;
-export const SKIRT_MIN = 20;
+/** Every skirt ends at one flat floor this far (metres) below the lowest terrain, so the map edge
+ * is a level block whatever the zoom of the tiles along it. */
+export const SKIRT_FLOOR_MARGIN = 50;
 /** Dynamic near plane: this fraction of the camera's height above the ground, clamped. */
 export const NEAR_PLANE_ALTITUDE_FRACTION = 0.15;
 export const NEAR_PLANE_MIN = 2;

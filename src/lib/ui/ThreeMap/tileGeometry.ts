@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Renderer } from 'three/webgpu';
-import { COLOR_MAX_ZOOM, SKIRT_FRACTION, SKIRT_MIN } from './constants.ts';
+import { COLOR_MAX_ZOOM } from './constants.ts';
 import { collinearRuns, greedyRects, type QuadRect } from './greedyMesh.ts';
 import { rawHeightToWorldZMeters } from './heightmap.ts';
 
@@ -90,7 +90,9 @@ export interface WorldRect {
 export function buildTileGeometry(
   rawHeights: Uint16Array,
   leaf: WorldRect,
-  source: WorldRect = leaf,
+  source: WorldRect,
+  /** World height every skirt ends at (below the lowest terrain), so all tiles share one floor. */
+  skirtFloorY: number,
 ): THREE.BufferGeometry {
   const haloSize = Math.round(Math.sqrt(rawHeights.length));
   if (haloSize * haloSize !== rawHeights.length) {
@@ -99,7 +101,6 @@ export function buildTileGeometry(
   const innerSize = haloSize - 2;
   const N = innerSize;
   const cells = N - 1;
-  const skirtDrop = Math.max(SKIRT_MIN, leaf.tileSize * SKIRT_FRACTION);
   const sampleSpacing = source.tileSize / (innerSize - 1);
   const last = haloSize - 1;
   const lattice =
@@ -229,7 +230,7 @@ export function buildTileGeometry(
         s = count++;
         skirtOf.set(m, s);
         positions[s * 3 + 0] = positions[m * 3 + 0];
-        positions[s * 3 + 1] = positions[m * 3 + 1] - skirtDrop;
+        positions[s * 3 + 1] = skirtFloorY;
         positions[s * 3 + 2] = positions[m * 3 + 2];
         gradX[s] = gradX[m];
         gradZ[s] = gradZ[m];

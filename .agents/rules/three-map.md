@@ -78,7 +78,7 @@ The 3D scene keeps the linear pipeline with the output transform.
 ## Constants
 
 Every numeric tunable lives in `constants.ts` (zoom inertia factors, LOD ring multipliers,
-altitude cap bounds, skirt drop, `POI_CONFIG`). Adding a knob means adding it there
+altitude cap bounds, skirt floor margin, `POI_CONFIG`). Adding a knob means adding it there
 — don't hardcode a magic number next to a callsite.
 
 ## Tile pipeline (tileManager.ts, tileLoader.ts, leafCover.ts)
@@ -103,8 +103,9 @@ addresses the matching sub-rectangle of its shared texture). Footprints never ov
 only sharpens its own square. Crops are disposed when they leave the screen; real patches stay built
 until their data is evicted. 2D (flat) keeps its exact-cover rule: translucent quads must not overlap.
 
-Skirts (`SKIRT_FRACTION` of the tile edge, at least `SKIRT_MIN`) hide the seams between patches of
-different zoom; the quadtree is balanced 2:1 so those seams are at most one level apart. `ActiveTile`
+Skirts hide the seams between patches of
+different zoom and all end at one flat floor, `meta.minZ - SKIRT_FLOOR_MARGIN` (not a per-tile depth: tiles of
+different zoom would end at different heights and stair-step along the map edge); the quadtree is balanced 2:1 so those seams are at most one level apart. `ActiveTile`
 has `z/x/y` (the footprint) and `dataZ` (the zoom of the data drawn): tier gates (resident dots, area
 names) key off `dataZ`. Whatever changes tile-tick ordering must keep `poiManager.syncCovers()` running
 immediately after `updateVisibleTiles()` (see `refreshVisibleTiles` in scene.ts).

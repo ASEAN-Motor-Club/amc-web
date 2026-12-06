@@ -7,6 +7,7 @@ const N = HALO - 2;
 const SIZE = 1000;
 const rect = { worldX0: 5000, worldZ0: 7000, tileSize: SIZE };
 const SPACING = SIZE / (N - 1);
+const FLOOR = -400;
 
 /** Halo tile of `f(row, col)` in raw units, rows/cols counted from the halo corner. */
 const tile = (f: (row: number, col: number) => number): Uint16Array => {
@@ -54,7 +55,7 @@ function gridTriangles(geometry: ReturnType<typeof buildTileGeometry>) {
 describe('buildTileGeometry', () => {
   it('matches the unmerged surface and lighting at every grid vertex', () => {
     const raw = mixed;
-    const geometry = buildTileGeometry(raw, rect);
+    const geometry = buildTileGeometry(raw, rect, rect, FLOOR);
     const position = geometry.getAttribute('position');
     const normal = geometry.getAttribute('normal');
     const covered = new Uint8Array(N * N);
@@ -88,8 +89,8 @@ describe('buildTileGeometry', () => {
   it('draws smooth ground with far fewer triangles than rough ground', () => {
     const slope = tile((_r, c) => 30000 + c * 4);
     const rough = tile((r, c) => 30000 + ((r * 7 + c * 13) % 5) * 800);
-    const smooth = (buildTileGeometry(slope, rect).index?.count ?? 0) / 3;
-    const bumpy = (buildTileGeometry(rough, rect).index?.count ?? 0) / 3;
+    const smooth = (buildTileGeometry(slope, rect, rect, FLOOR).index?.count ?? 0) / 3;
+    const bumpy = (buildTileGeometry(rough, rect, rect, FLOOR).index?.count ?? 0) / 3;
     expect(smooth).toBeLessThan(bumpy / 50);
   });
 
@@ -97,6 +98,8 @@ describe('buildTileGeometry', () => {
     const geometry = buildTileGeometry(
       tile(() => 32768),
       rect,
+      rect,
+      FLOOR,
     );
     expect(geometry.getAttribute('position').count).toBe(12);
     expect((geometry.index?.count ?? 0) / 3).toBe(2 + 4 * 2);
@@ -106,6 +109,8 @@ describe('buildTileGeometry', () => {
     const outline = buildTileGeometry(
       tile(() => 32768),
       rect,
+      rect,
+      FLOOR,
     ).userData.outline as number[];
     expect(outline).toHaveLength(8); // one run per edge, two vertex indices each
   });
@@ -116,9 +121,31 @@ describe('buildTileGeometry', () => {
       tile(() => 32768),
       half,
       rect,
+      FLOOR,
     );
     expect(flatCrop.getAttribute('position').count).toBe(12);
-    const roughCrop = buildTileGeometry(mixed, half, rect);
+    const roughCrop = buildTileGeometry(mixed, half, rect, FLOOR);
     expect((roughCrop.index?.count ?? 0) / 3).toBeGreaterThan(2 * (N - 1) * (N - 1));
+  });
+
+  it('ends every skirt at the one shared floor, whatever the tile size', () => {
+    const half = { worldX0: 5000, worldZ0: 7000, tileSize: SIZE / 2 };
+    const tall = { worldX0: 0, worldZ0: 0, tileSize: SIZE * 8 };
+    for (const [raw, leaf, source] of [
+      [tile(() => 32768), rect, rect],
+      [mixed, rect, rect],
+      [mixed, half, rect],
+      [mixed, tall, tall],
+    ] as const) {
+      const geometry = buildTileGeometry(raw, leaf, source, FLOOR);
+      const position = geometry.getAttribute('position');
+      const ys = Array.from({ length: position.count }, (_, i) => position.getY(i));
+      expect(Math.min(...ys)).toBe(FLOOR);
+      // Floor vertices are exactly those hanging under the edge: one per skirt run end, all at FLOOR.
+      const atFloor = ys.filter((y) => y === FLOOR).length;
+      expect(atFloor).toBeGreaterThanOrEqual(8);
+      expect(ys.filter((y) => y < FLOOR + 1e-6 && y !== FLOOR)).toHaveLength(0);
+      expect(Math.max(...ys)).toBeGreaterThan(FLOOR);
+    }
   });
 });
