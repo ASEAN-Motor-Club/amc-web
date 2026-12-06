@@ -27,7 +27,12 @@
     (vehiclesName as Record<string, MtNameRecord | undefined>)[vehicleKey],
   );
 
-  const playerName = $derived(player?.name ?? '.');
+  /** In-game names can be blank or only invisible characters; the heading must not be empty. */
+  const hasVisibleText = (text: string) => /[^\s\p{Cf}]/u.test(text);
+
+  const playerName = $derived(
+    player ? (hasVisibleText(player.name) ? player.name : m.unknown()) : '.',
+  );
   const hiddenLabel = $derived(m['map.player_info.hidden']());
 </script>
 
