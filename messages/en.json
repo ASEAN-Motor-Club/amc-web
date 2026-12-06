@@ -344,7 +344,7 @@
       "shortcut_zone_labels": "Show labels",
       "shortcut_zone_labels_desc": "Display name labels on each shortcut zone",
       "road": "Roads",
-      "road_desc": "Draw the road network like the in-game map",
+      "road_desc": "Draw the road network",
       "area": "Area names",
       "area_desc": "Display area names across the map",
       "area_bound": "Show boundaries",
