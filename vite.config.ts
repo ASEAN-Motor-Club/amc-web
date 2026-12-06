@@ -8,7 +8,43 @@ import { analyzer } from 'vite-bundle-analyzer';
 import envCi from 'env-ci';
 import { dotnetWasmAssetPlugin } from './vite-plugins/dotnet-wasm-asset.ts';
 import path from 'node:path';
+import fs from 'node:fs';
 import { siteOrigin } from './src/lib/data/site.ts';
+
+/**
+ * The trees the dev server watches, relative to the project root. Chokidar stats every file it
+ * watches, and on Windows that crawl was most of a cold start, so watch an allowlist instead of
+ * the whole root (Vite has no `include` for it; `ignored` takes a predicate).
+ * - `messages`, `project.inlang`: Paraglide registers them as watch files.
+ * - `.svelte-kit/generated`: Kit rewrites it on route changes and HMR follows.
+ * - `wasm/pakop/bin/Release`: the `pakop` package resolves into it.
+ * Top-level files (vite.config.ts, .env*, tsconfig.json) stay watched so editing them restarts
+ * the server. `static/` is not watched: Kit's dev server serves it straight from disk.
+ */
+const watchedTrees = [
+  'src',
+  'messages',
+  'project.inlang',
+  '.svelte-kit/generated',
+  'wasm/pakop/bin/Release',
+];
+
+function isUnwatched(root: string, file: string, stats?: fs.Stats): boolean {
+  const rel = path.relative(root, file).replaceAll('\\', '/');
+  // The root itself, and files Vite adds from outside it (linked packages), stay watched.
+  if (rel === '' || rel.startsWith('../') || path.isAbsolute(rel)) return false;
+  if (watchedTrees.some((tree) => rel === tree || rel.startsWith(`${tree}/`))) return false;
+  // Ancestors of a watched tree must be walked to reach it.
+  if (watchedTrees.some((tree) => tree.startsWith(`${rel}/`))) return false;
+  if (!rel.includes('/')) {
+    // Chokidar asks once without stats; top-level entries are few, so stat them.
+    const isDir = stats
+      ? stats.isDirectory()
+      : fs.statSync(file, { throwIfNoEntry: false })?.isDirectory();
+    return isDir ?? false;
+  }
+  return true;
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd());
@@ -54,19 +90,8 @@ export default defineConfig(({ mode }) => {
       exclude: ['monaco-editor'],
     },
     server: {
-      // Chokidar stats every file it watches, and on Windows that crawl is most of a cold start.
-      // These trees are build output or tool state the dev server never reads from.
       watch: {
-        ignored: [
-          '**/build/**',
-          '**/storybook-static/**',
-          '**/.svelte-kit/output/**',
-          // bin/Release stays watched: the `pakop` package resolves into it.
-          '**/wasm/pakop/bin/Debug/**',
-          '**/wasm/pakop/obj/**',
-          '**/graphify-out/**',
-          '**/.vitest/**',
-        ],
+        ignored: (file: string, stats?: fs.Stats) => isUnwatched(process.cwd(), file, stats),
       },
       fs: {
         allow: ['wasm'],
