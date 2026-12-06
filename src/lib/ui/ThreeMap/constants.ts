@@ -198,7 +198,7 @@ export const AREA_NAME_STROKE_OPACITY = 0.4;
 
 // ---- road network (roads.ts, worldLines.ts) ----
 
-/** Roads lie right on the ground, under every other overlay: its passes take 0.1..0.13. */
+/** Roads lie right on the ground, under every other overlay: its five passes take 0.1..0.14. */
 export const ROAD_RENDER_ORDER = 0.1;
 /** Narrowest drawn width per road family, CSS px: the zoomed-out hairline of the game's map. */
 export const ROAD_MIN_WIDTH_CSS = { unpaved: 1.5, paved: 2, track: 2.5 } as const;

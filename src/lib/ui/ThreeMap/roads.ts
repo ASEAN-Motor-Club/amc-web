@@ -37,11 +37,14 @@ export interface RoadLayer {
 
 const CM_PER_M = 100;
 
-/** Draw passes bottom to top: unpaved under paved under race courses. */
+/** Road families, top of the stack first: race courses over tarmac over gravel over dirt over
+ * mud and off-road trails. */
 const enum Pass {
-  Unpaved,
-  Paved,
   Track,
+  Paved,
+  Gravel,
+  Dirt,
+  Rough,
 }
 
 interface PassStyle {
@@ -56,28 +59,31 @@ interface PassStyle {
  * not a road the game draws on its map.
  */
 const PASSES: Record<Pass, PassStyle> = {
-  [Pass.Unpaved]: {
-    kinds: ['dirt', 'gravel', 'mud', 'offroad'],
-    color: (d) => roadColor(colorYellow100, ROAD_OPACITY.road, d),
-    minWidthCss: ROAD_MIN_WIDTH_CSS.unpaved,
+  [Pass.Track]: {
+    kinds: ['track'],
+    color: (d) => roadColor(colorViolet300, ROAD_OPACITY.track, d),
+    minWidthCss: ROAD_MIN_WIDTH_CSS.track,
   },
   [Pass.Paved]: {
     kinds: ['paved'],
     color: (d) => roadColor(colorGray300, ROAD_OPACITY.road, d),
     minWidthCss: ROAD_MIN_WIDTH_CSS.paved,
   },
-  [Pass.Track]: {
-    kinds: ['track'],
-    color: (d) => roadColor(colorViolet300, ROAD_OPACITY.track, d),
-    minWidthCss: ROAD_MIN_WIDTH_CSS.track,
+  [Pass.Gravel]: {
+    kinds: ['gravel'],
+    color: (d) => roadColor(colorStone300, ROAD_OPACITY.road, d),
+    minWidthCss: ROAD_MIN_WIDTH_CSS.unpaved,
   },
-};
-
-/** Surfaces inside the unpaved pass keep their own tint. */
-const UNPAVED_TINT: Partial<Record<RoadKind, string>> = {
-  gravel: colorStone300,
-  mud: colorAmber200,
-  offroad: colorAmber200,
+  [Pass.Dirt]: {
+    kinds: ['dirt'],
+    color: (d) => roadColor(colorYellow100, ROAD_OPACITY.road, d),
+    minWidthCss: ROAD_MIN_WIDTH_CSS.unpaved,
+  },
+  [Pass.Rough]: {
+    kinds: ['mud', 'offroad'],
+    color: (d) => roadColor(colorAmber200, ROAD_OPACITY.road, d),
+    minWidthCss: ROAD_MIN_WIDTH_CSS.unpaved,
+  },
 };
 
 const srgbDecode = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
@@ -102,14 +108,17 @@ function roadColor(color: string, alpha: number, displayReferred: boolean): Rgba
   return [r, g, b, displayReferred ? alpha : linearLightAlpha(makeColor(color), alpha)];
 }
 
-const PASS_ORDER = [Pass.Unpaved, Pass.Paved, Pass.Track] as const;
+/** Draw order, top of the stack first: each pass only colours pixels no earlier one has. */
+const PASS_ORDER = [Pass.Track, Pass.Paved, Pass.Gravel, Pass.Dirt, Pass.Rough] as const;
 
 /**
  * The road network over the map, drawn the way the game's own map does: every road a ribbon swept
  * along its spline at its real width, never thinner than a hairline (`worldLines.ts`). In 3D the
  * ribbons lie at the spline heights the game placed them at and are depth-tested against the
- * terrain; in 2D they lie flat. Translucent like the game's, each pass blended once per sample; one
- * pass per family, so a pass never draws over a higher one at a junction.
+ * terrain; in 2D they lie flat. Translucent like the game's, yet every pixel shows one road only:
+ * the passes draw top of the stack first and share one stencil mark, so a pixel any road has
+ * coloured is never blended again - a lower road never shows through a higher one at a junction,
+ * and crossings and folds never darken.
  *
  * The roads sit in a quadtree (`roadLod.ts`): each frame draws only the cells in view, each
  * simplified no further than `ROAD_LOD_TOLERANCE_PX` on screen, one mesh per cell and pass built
@@ -137,7 +146,8 @@ export function createRoadLayer(options: {
       depthTest: !flat,
       depthBias: ROAD_DEPTH_BIAS,
       box,
-      stencilBit: i,
+      // One mark for every pass: drawn top first, a lower pass skips what a higher one covered.
+      stencilBit: 0,
     }),
   }));
   const group = new THREE.Group();
@@ -151,18 +161,15 @@ export function createRoadLayer(options: {
   const topLift = 1 + (box ?? 0);
 
   function linesOf(style: PassStyle, roads: Road[]): Polyline[] {
-    const base = style.color(displayReferred);
+    const color = style.color(displayReferred);
     return roads
       .filter((road) => style.kinds.includes(road.kind))
-      .map((road) => {
-        const tint = UNPAVED_TINT[road.kind];
-        return {
-          points: toWorld(road.points),
-          color: tint ? roadColor(tint, ROAD_OPACITY.road, displayReferred) : base,
-          width: road.width / CM_PER_M,
-          closed: road.closed,
-        };
-      });
+      .map((road) => ({
+        points: toWorld(road.points),
+        color,
+        width: road.width / CM_PER_M,
+        closed: road.closed,
+      }));
   }
 
   function toWorld(points: number[]): Float32Array {

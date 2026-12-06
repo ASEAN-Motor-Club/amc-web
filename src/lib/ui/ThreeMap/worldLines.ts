@@ -37,8 +37,9 @@ import {
  * through coarse terrain. Every face is one flat colour, so only the slab's outline shows: faces
  * inside it (the walls on the inner side of a bend) cost triangles but change nothing.
  *
- * Every pixel is blended once per pass (stencil bit `4 + stencilBit` marks it), so crossing roads,
- * a ribbon folding on a hairpin and the faces of one slab over each other never darken.
+ * Every pixel is blended once per stencil mark (bit `4 + stencilBit`), so crossing roads, a ribbon
+ * folding on a hairpin and the faces of one slab over each other never darken. Passes sharing a mark
+ * blend each pixel once between them: the first drawn wins, so draw the top of the stack first.
  *
  * With `depthTest` every ribbon vertex is pulled toward the camera along its view ray (same pixel,
  * nearer depth) by `depthBias`, a constant plus a fraction of the distance, so the ribbon wins
@@ -58,7 +59,8 @@ export interface WorldLinesOptions {
    * moves more than about a width on screen from the ribbon, however far away the road is.
    */
   box?: number;
-  /** This pass's stencil mark (0..3), distinct from every other pass drawn in the same frame. */
+  /** This pass's stencil mark (0..3). Passes sharing it colour each pixel once between them (the
+   * first drawn wins); a distinct mark blends independently of other passes. */
   stencilBit: number;
 }
 

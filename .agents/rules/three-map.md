@@ -300,10 +300,14 @@ in-game map draws them. `#lib/data/road.ts` fetches the file once (`?url`, never
   Edges are anti-aliased by the renderer's MSAA, not an SDF
   fringe. Do not go back to screen-facing capsules: under perspective they bead and their edges
   bite into rising ground.
-- One `createRibbonPass` (one material) per pass (unpaved < paved < track; tracks are one violet
-  band, no casing): a lower pass never paints over a higher one at a junction. Translucent (`ROAD_OPACITY`) without double-blending: a pass
-  colours a pixel only where its stencil mark bit (`0x10 << stencilBit`) is unset, and sets it, so
-  joins, crossings and hairpin folds blend once. The renderer is created with `stencil: true`.
+- One `createRibbonPass` (one material, one colour) per family, top of the stack first: track >
+  paved (grey) > gravel > dirt (yellow) > mud/off-road (amber); tracks are one violet band, no
+  casing. Translucent (`ROAD_OPACITY`) yet every pixel shows one road only: all passes share one
+  stencil mark (`0x10`) and draw top first (`renderOrder`), each colouring a pixel only where the
+  mark is unset and setting it, so a lower road never shows through a higher one at a junction and
+  crossings and hairpin folds blend once. Do not go back to a mark per pass drawn bottom-up: the
+  higher translucent road then lets the lower one show through. The renderer is created with
+  `stencil: true`.
 - 3D: the ribbon sits at the spline heights (+`ROAD_GROUND_OFFSET_M`), depth-tested, pulled toward
   the camera by `ROAD_DEPTH_BIAS` (constant + share of the distance). On its own it vanishes
   wherever the rendered terrain rises over the spline, so each road is a **box**: the ribbon, a top
