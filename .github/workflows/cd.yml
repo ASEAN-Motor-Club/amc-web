@@ -87,7 +87,10 @@ jobs:
       - name: 🚀 Deploy
         uses: burnett01/rsync-deployments@v9
         with:
-          switches: -avzr --delete --exclude=vehicles/
+          # egypt-preview/ is published by hand into the webroot (root-owned, not
+          # part of the build). Without this exclude, --delete tries to unlink it
+          # as sftpuser, fails with EACCES and exits rsync code 23 on every push.
+          switches: -avzr --delete --exclude=vehicles/ --exclude=egypt-preview/
           path: './build/'
           remote_path: '/'
           remote_user: 'sftpuser'
