@@ -148,20 +148,30 @@ export const TERRAIN_ROUGHNESS = 0.95;
  */
 export const WATER_OCEAN_COLOR = [27, 55, 92] as const;
 export const WATER_OCEAN_TOLERANCE = { inner: 0.05, outer: 0.12 } as const;
-export const WATER_LAKE_COLOR = [2, 22, 16] as const;
+/** Inland water comes in more than one paint: the dark-green lakes and the teal quarry ponds. */
+export const WATER_LAKE_COLORS = [
+  [2, 22, 16],
+  [2, 33, 40],
+] as const;
 export const WATER_LAKE_TOLERANCE = { inner: 0.02, outer: 0.05 } as const;
-/** Water roughness: low enough for a sun glint, high enough that it is a soft patch, not a dot. */
-export const WATER_ROUGHNESS = 0.2;
+/**
+ * Water's sun glint, added on top of the matte lighting (the standard specular at a low roughness
+ * peaks far past white and clips into a flat white blob): Blinn-Phong off the flat surface,
+ * `pow(N·H, shininess)` x strength x the sun's colour (linear). Higher shininess = smaller glint.
+ */
+export const WATER_GLINT_SHININESS = 600;
+export const WATER_GLINT_STRENGTH = 0.5;
+export const WATER_GLINT_COLOR = 0xfff3df;
 /** The ocean is tinted toward this colour by this much (the look of the old translucent ocean
  * layer over the stored navy); lakes keep their own colour. */
 export const WATER_OCEAN_TINT = 0x2f7fa8;
 export const WATER_OCEAN_TINT_STRENGTH = 0.35;
 /** Sky reflected by water (emissive, linear-working colour), scaled by Schlick fresnel from
- * `WATER_FRESNEL_F0` straight down to 1 at grazing angles. F0 is above real water's 0.02 on
- * purpose: a faint sheen even from above, so small ponds read as water. */
+ * `WATER_FRESNEL_F0` (real water's) straight down to 1 at grazing angles: dark water from above
+ * keeps its paint, and brightens toward the horizon. */
 export const WATER_SKY_COLOR = 0x8fb8e0;
-export const WATER_FRESNEL_F0 = 0.08;
-export const WATER_SKY_STRENGTH = 1;
+export const WATER_FRESNEL_F0 = 0.02;
+export const WATER_SKY_STRENGTH = 0.8;
 /** Duration of the 3D -> 2D camera reset and of the canvas cross-fade (ms). */
 export const SWITCH_GLIDE_S = 0.6;
 export const MAP_FADE_MS = 250;

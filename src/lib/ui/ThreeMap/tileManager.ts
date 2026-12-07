@@ -202,7 +202,6 @@ export function createTileManager(
       const nodes: Partial<WaterNodes> = debugTileLevel ? {} : waterNodes();
       material.map = map;
       material.colorNode = nodes.colorNode ?? null;
-      material.roughnessNode = nodes.roughnessNode ?? null;
       material.normalNode = nodes.normalNode ?? null;
       material.emissiveNode = nodes.emissiveNode ?? null;
       material.needsUpdate = true;
@@ -231,7 +230,7 @@ export function createTileManager(
       bounds: tileWorldRect(meta, 0, 0, 0),
       lean: patch.lean,
     });
-    // Colour, roughness, normal and emissive come from the shared water nodes, which sample `map`
+    // Colour, normal and emissive come from the shared water nodes, which sample `map`
     // (applyDebug attaches both).
     const material = new MeshStandardNodeMaterial({
       roughness: TERRAIN_ROUGHNESS,

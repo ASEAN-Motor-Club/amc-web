@@ -155,10 +155,13 @@ Renderer is `WebGPURenderer` with a **reversed-Z depth buffer** in 3D (never the
 leaves dark crack lines along tile edges and ridges). The perspective rig sets `near`/`far` every frame
 from the camera's height above the highest terrain and the distance to the farthest map corner
 (`updateClipPlanes`), so precision is spent where the camera is. There is no water layer: the terrain
-material bakes water from its own colour texture (`water.ts`): texels near the ocean or lake colour
-(`WATER_*` in `constants.ts`, the stored sRGB bytes) get `WATER_ROUGHNESS` and a straight-up normal,
-so the sun glint is cut exactly at the painted shoreline, and the ocean is tinted like the old
-translucent quad. The debug tile-level tint detaches those nodes. `renderer.setAnimationLoop` drives ticks, the node-material update
+material bakes water from its own colour texture (`water.ts`): texels near the ocean or a lake colour
+(`WATER_*` in `constants.ts`, the stored sRGB bytes; inland water has several paints) are lit as a flat
+surface, with a fresnel sky sheen and a Blinn-Phong sun glint in the emissive slot (`waterSunDirection`,
+set by the scene). Keep the glint there: the standard specular at a low roughness clips into a white
+blob. One shared node graph reads each material's `map` (`materialReference`): the renderer caches a
+material's build by node ids, so per-patch nodes rebuild the shader for every patch. The debug
+tile-level tint detaches those nodes. `renderer.setAnimationLoop` drives ticks, the node-material update
 pass, and awaits async backend init (WebGL2 fallback when WebGPU is missing); `dispose()`
 cancels it.
 
