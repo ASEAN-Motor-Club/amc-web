@@ -11,15 +11,19 @@ import {
   mix,
   normalView,
   positionViewDirection,
+  positionWorld,
   pow,
   smoothstep,
+  step,
   sRGBTransferOETF,
   vec3,
   vec4,
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import {
+  WATER_FLAT_NORMAL_BY,
   WATER_FRESNEL_F0,
+  WATER_EXCLUDED_AREAS,
   WATER_LAKE_PAINTS,
   WATER_LAKE_TOLERANCE,
   WATER_OCEAN_COLOR,
@@ -31,6 +35,8 @@ import {
   TERRAIN_ROUGHNESS,
   WATER_ROUGHNESS,
 } from './constants.ts';
+import { gamePlaneToWorldXZ } from './coords.ts';
+import type { TilesMeta } from './three-map-types.ts';
 
 /** The terrain material's node slots that turn water texels into a flat, reflective surface. */
 export interface WaterNodes {
@@ -68,7 +74,7 @@ const colourMask = (
   return float(1).sub(smoothstep(inner, outer, dist));
 };
 
-function buildWaterNodes(): WaterNodes {
+function buildWaterNodes(meta: TilesMeta): WaterNodes {
   // Each material's own `map`: one node graph serves every patch. The renderer caches a
   // material's build by its nodes' ids, so a graph per patch would rebuild the shader per patch.
   const sample = materialReference('map', 'texture') as unknown as Node<'vec4'>;
@@ -79,7 +85,17 @@ function buildWaterNodes(): WaterNodes {
   const lake = WATER_LAKE_PAINTS.map((paint) =>
     colourMask(stored, paint, WATER_LAKE_TOLERANCE),
   ).reduce((a, b) => max(a, b));
-  const water = max(ocean, lake);
+  let water: Node<'float'> = max(ocean, lake);
+  for (const area of WATER_EXCLUDED_AREAS) {
+    const [x0, z0] = gamePlaneToWorldXZ(area.minX, area.minY, meta);
+    const [x1, z1] = gamePlaneToWorldXZ(area.maxX, area.maxY, meta);
+    const { x, z } = positionWorld;
+    const inside = step(Math.min(x0, x1), x)
+      .mul(step(x, Math.max(x0, x1)))
+      .mul(step(Math.min(z0, z1), z))
+      .mul(step(z, Math.max(z0, z1)));
+    water = water.mul(float(1).sub(inside));
+  }
 
   // Everything in view space, off a flat surface whatever the terrain mesh does.
   const up = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz.normalize();
@@ -96,19 +112,23 @@ function buildWaterNodes(): WaterNodes {
     ),
     // The sun glint: the standard specular off the flat surface at a low roughness.
     roughnessNode: mix(float(TERRAIN_ROUGHNESS), float(WATER_ROUGHNESS), water),
-    normalNode: mix(normalView, up, water).normalize(),
+    // Any trace of water faces straight up: a partial tilt (the shallow coastal blend, a pond's
+    // rim) on the stepped seabed lights up like a tilted mirror.
+    normalNode: mix(normalView, up, smoothstep(0, WATER_FLAT_NORMAL_BY, water)).normalize(),
     emissiveNode: sky.mul(water),
   };
 }
 
-let shared: WaterNodes | undefined;
+const shared = new WeakMap<TilesMeta, WaterNodes>();
 
 /**
  * Bakes water into the terrain from each patch's own colour texture (the material's `map`):
  * texels painted in the ocean or a lake colour are lit as a flat, glossy surface (a sun glint)
  * with a fresnel sky sheen, and the ocean is tinted like the translucent layer it replaces.
- * Everything else is untouched. Shared by every terrain material.
+ * `WATER_EXCLUDED_AREAS` are never water. Everything else is untouched. Shared by every terrain material.
  */
-export function waterNodes(): WaterNodes {
-  return (shared ??= buildWaterNodes());
+export function waterNodes(meta: TilesMeta): WaterNodes {
+  let nodes = shared.get(meta);
+  if (!nodes) shared.set(meta, (nodes = buildWaterNodes(meta)));
+  return nodes;
 }

@@ -199,7 +199,7 @@ export function createTileManager(
     // water nodes with it: they sample the texture themselves and own the emissive slot.
     const map = debugTileLevel ? null : tile.texture;
     if (material.map !== map) {
-      const nodes: Partial<WaterNodes> = debugTileLevel ? {} : waterNodes();
+      const nodes: Partial<WaterNodes> = debugTileLevel ? {} : waterNodes(meta);
       material.map = map;
       material.colorNode = nodes.colorNode ?? null;
       material.roughnessNode = nodes.roughnessNode ?? null;

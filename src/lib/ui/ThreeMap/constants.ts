@@ -168,6 +168,16 @@ export const WATER_LAKE_PAINTS = [
 ] as const;
 /** Tight: the dark rows of the solar farm, (8,16,16), sit 0.033 from the lake line. */
 export const WATER_LAKE_TOLERANCE = { inner: 0.015, outer: 0.035 } as const;
+/**
+ * Areas (game cm, the x/y of `gameCoordToWorld`) where nothing is water whatever its paint: places
+ * painted in colours that match a water paint. The Dragstrip's dark asphalt and blue trim do.
+ */
+export const WATER_EXCLUDED_AREAS = [
+  { name: 'Dragstrip', minX: 344_700, maxX: 434_800, minY: 1_106_000, maxY: 1_137_000 },
+] as const;
+/** Water's normal is straight up once its mask reaches this (blending from 0): any trace of water
+ * is a flat surface. */
+export const WATER_FLAT_NORMAL_BY = 0.1;
 /** Water roughness: the sun glint is the standard specular at this roughness. */
 export const WATER_ROUGHNESS = 0.2;
 /** The ocean is tinted toward this colour by this much (the look of the old translucent ocean
