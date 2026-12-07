@@ -90,8 +90,6 @@ export function createTileManager(
   let settled = false;
   let debugWireframe = false;
   let debugTileLevel = false;
-  /** Each terrain material's water nodes, detached while the tile-level tint replaces the colour. */
-  const water = new WeakMap<THREE.Material, WaterNodes>();
 
   function disposeBuilt(key: string): void {
     const b = built.get(key);
@@ -192,19 +190,21 @@ export function createTileManager(
   /** Applies the debug flags to a terrain patch's material (no rebuild needed). */
   function applyDebug(tile: ActiveTile): void {
     const material = tile.material;
-    const nodes = water.get(material);
-    if (!(material instanceof MeshStandardNodeMaterial) || !nodes) return;
+    if (!(material instanceof MeshStandardNodeMaterial)) return;
     if (material.wireframe !== debugWireframe) {
       material.wireframe = debugWireframe;
       material.needsUpdate = true;
     }
     // Level colours replace the texture (a multiply on dark terrain is unreadable), and the
-    // water nodes with it: they sample the texture themselves.
-    const colorNode = debugTileLevel ? null : nodes.colorNode;
-    if (material.colorNode !== colorNode) {
-      material.colorNode = colorNode;
-      material.roughnessNode = debugTileLevel ? null : nodes.roughnessNode;
-      material.normalNode = debugTileLevel ? null : nodes.normalNode;
+    // water nodes with it: they sample the texture themselves and own the emissive slot.
+    const map = debugTileLevel ? null : tile.texture;
+    if (material.map !== map) {
+      const nodes: Partial<WaterNodes> = debugTileLevel ? {} : waterNodes();
+      material.map = map;
+      material.colorNode = nodes.colorNode ?? null;
+      material.roughnessNode = nodes.roughnessNode ?? null;
+      material.normalNode = nodes.normalNode ?? null;
+      material.emissiveNode = nodes.emissiveNode ?? null;
       material.needsUpdate = true;
     }
     // Emissive on a black base: the scene's strong lights would wash a lit colour out.
@@ -231,13 +231,13 @@ export function createTileManager(
       bounds: tileWorldRect(meta, 0, 0, 0),
       lean: patch.lean,
     });
-    // Colour, roughness and normal all come from the water nodes (the texture is sampled there).
+    // Colour, roughness, normal and emissive come from the shared water nodes, which sample `map`
+    // (applyDebug attaches both).
     const material = new MeshStandardNodeMaterial({
       roughness: TERRAIN_ROUGHNESS,
       metalness: 0,
       side: THREE.DoubleSide,
     });
-    water.set(material, waterNodes(data.texture));
     const mesh = new THREE.Mesh(geometry, material);
     const tile: ActiveTile = {
       mesh,
