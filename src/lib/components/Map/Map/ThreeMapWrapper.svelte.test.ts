@@ -23,6 +23,7 @@ const mapState: MapState = {
   debugWireframe: false,
   debugTileLevel: false,
   debugStats: false,
+  debugSdfRoads: true,
   jobOnly: false,
   houseVacantOnly: false,
   houseSevereOnly: false,

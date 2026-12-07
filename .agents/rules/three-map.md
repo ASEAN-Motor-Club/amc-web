@@ -351,10 +351,13 @@ in-game map draws them. `#lib/data/road.ts` fetches the file once (`?url`, never
 ## SDF roads (sdfRoads.ts + sdfRoadData.ts) - the desktop renderer
 
 `ROAD_RENDERER` (`constants.ts`) picks between it and the mesh network above; its default `auto`
-(`roadRenderer` in `roads.ts`) draws the mesh on phones and tablets (`userAgentData.mobile` or a
+(`roadRenderer.ts`, three-free so UI code can call it) draws the mesh on phones and tablets (`userAgentData.mobile` or a
 coarse primary pointer) and the SDF elsewhere, because on a phone the SDF costs 1.5-3x the mesh's
 GPU time in every view. `?roads=mesh|sdf` on the URL overrides it (the dev harness also loads the
-road data only when `roads=` is given). Same passes, colours, widths and hairlines; no road
+road data only when `roads=` is given). In dev builds the POI panel's "SDF roads" toggle
+(`mapState.debugSdfRoads`, defaulting to `roadRenderer()`) swaps it live: `createRoadLayer`
+returns a `SwitchableRoadLayer` whose `setRenderer` disposes the layer and rebuilds the other
+from the last roads, visibility and DPR it was given. Same passes, colours, widths and hairlines; no road
 triangles at all: the fragment stage finds the road under the pixel, and only pixels near a road
 run it.
 

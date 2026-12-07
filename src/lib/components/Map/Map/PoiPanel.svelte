@@ -223,6 +223,17 @@
                 enabled={mapState.road}
                 onclick={() => onToggle(PoiType.Road)}
               />
+              {#if dev}
+                <PoiItem
+                  dotClass="border-fuchsia-500 bg-fuchsia-500"
+                  label={m['map.poi.debug_sdf_roads']()}
+                  desc={m['map.poi.debug_sdf_roads_desc']()}
+                  enabled={mapState.debugSdfRoads}
+                  onclick={() => onToggle(PoiType.DebugSdfRoads)}
+                  parentEnabled={mapState.road}
+                  sub
+                />
+              {/if}
 
               <div class="border-t border-gray-100/10"></div>
 

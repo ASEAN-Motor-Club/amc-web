@@ -383,6 +383,10 @@
   });
   $effect(() => {
     if (!three) return;
+    three.roads.setRenderer(mapState.debugSdfRoads ? 'sdf' : 'mesh');
+  });
+  $effect(() => {
+    if (!three) return;
     three.deliveryLines.setLines(deliveryLineData);
   });
   $effect(() => {

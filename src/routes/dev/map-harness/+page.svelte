@@ -9,6 +9,7 @@
   import type { Vector2 } from '#lib/types/index.ts';
   import { reProjectVec2 } from '#lib/utils/mapProjection.ts';
   import type { MapViewState } from '#lib/ui/ThreeMap/view.ts';
+  import { roadRenderer } from '#lib/ui/ThreeMap/roadRenderer.ts';
   import { loadRoads, type Road } from '#lib/data/road.ts';
   import { createParityMock, PARITY_ANCHOR_INDEX } from './mockData.ts';
 
@@ -18,7 +19,7 @@
   // point index to preview lines for; sel / selplayer = index to select; drift=1 streams the
   // players east; pick = game "x,y" pointer (or `anchor`); pickmode=1 arms the picker;
   // chrome=0 hides the buttons; seed = mock data seed; roads=sdf|mesh loads the road network and
-  // picks its renderer (roads.ts reads the same parameter).
+  // picks its renderer (roadRenderer.ts reads the same parameter).
   const params = $derived(page.url.searchParams);
   const view = $derived(params.get('r') === 'three' ? 'perspective' : 'ortho');
   const initialView: MapViewState | undefined = $derived.by(() => {
@@ -55,6 +56,7 @@
       debugWireframe: false,
       debugTileLevel: false,
       debugStats: false,
+      debugSdfRoads: roadRenderer() === 'sdf',
       jobOnly: false,
       houseVacantOnly: false,
       houseSevereOnly: false,

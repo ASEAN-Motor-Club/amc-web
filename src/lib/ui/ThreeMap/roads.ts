@@ -18,7 +18,6 @@ import {
   ROAD_MIN_WIDTH_CSS,
   ROAD_OPACITY,
   ROAD_RENDER_ORDER,
-  ROAD_RENDERER,
   ROAD_BOX,
 } from './constants.ts';
 import { gameCoordToWorld } from './coords.ts';
@@ -26,6 +25,7 @@ import { makeColor, pxPerWorldUnit } from './poi.ts';
 import { rgba, type Rgba } from './polygonLayer.ts';
 import type { TilesMeta } from './three-map-types.ts';
 import { createRoadLod, type RoadLod } from './roadLod.ts';
+import { roadRenderer, type RoadRenderer } from './roadRenderer.ts';
 import { createSdfRoadLayer } from './sdfRoads.ts';
 import { createRibbonPass, type Polyline } from './worldLines.ts';
 
@@ -145,31 +145,64 @@ function toWorld(points: number[], meta: TilesMeta, flat: boolean): Float32Array
   return out;
 }
 
-/**
- * Which renderer draws the roads: `?roads=` on the page URL, else `ROAD_RENDERER` - where `auto`
- * is the mesh on phones and tablets (the SDF pass costs them several times the mesh's GPU time)
- * and the SDF elsewhere.
- */
-export function roadRenderer(): 'sdf' | 'mesh' {
-  const override = globalThis.location.search
-    ? new URLSearchParams(globalThis.location.search).get('roads')
-    : null;
-  if (override === 'mesh' || override === 'sdf') return override;
-  if (ROAD_RENDERER !== 'auto') return ROAD_RENDERER;
-  return isMobileDevice() ? 'mesh' : 'sdf';
+interface RoadLayerOptions {
+  scene: THREE.Scene;
+  meta: TilesMeta;
+  dpr: number;
+  /** Buffer colours are sRGB-encoded numbers (the 2D scene) rather than linear light. */
+  displayReferred: boolean;
+  /** The flat 2D view: everything at y=0, no depth test. */
+  flat: boolean;
+  invalidate: () => void;
+  /** Which renderer draws the roads; default `ROAD_RENDERER` or `?roads=` (benchmarks pin it). */
+  renderer?: RoadRenderer;
+}
+
+/** The road layer, whichever renderer draws it, with a switch between the two (the debug toggle). */
+export interface SwitchableRoadLayer extends RoadLayer {
+  readonly renderer: RoadRenderer;
+  /** Rebuilds the layer with the other renderer, keeping its roads, visibility and DPR. */
+  setRenderer: (renderer: RoadRenderer) => void;
 }
 
 /**
- * A phone or tablet: the browser says it is mobile, or the main pointer is a finger (Chromium
- * calls tablets not mobile, and other browsers do not say).
+ * The road network over the map (`createRendererLayer`), drawn by the SDF pass or the mesh; the
+ * renderer can be swapped at run time, which rebuilds the layer from the last roads it was given.
  */
-function isMobileDevice(): boolean {
-  const nav = globalThis.navigator as Navigator & { userAgentData?: { mobile?: boolean } };
-  return nav.userAgentData?.mobile === true || coarsePointer();
-}
-
-function coarsePointer(): boolean {
-  return globalThis.matchMedia('(pointer: coarse)').matches;
+export function createRoadLayer(options: RoadLayerOptions): SwitchableRoadLayer {
+  let renderer = options.renderer ?? roadRenderer();
+  let dpr = options.dpr;
+  let visible = true;
+  let roads: Road[] | null = null;
+  let layer = createRendererLayer({ ...options, renderer });
+  return {
+    get renderer() {
+      return renderer;
+    },
+    setRenderer(next) {
+      if (next === renderer) return;
+      renderer = next;
+      layer.dispose();
+      layer = createRendererLayer({ ...options, dpr, renderer });
+      layer.setVisible(visible);
+      if (roads) layer.setRoads(roads);
+      options.invalidate();
+    },
+    setRoads(next) {
+      roads = next;
+      layer.setRoads(next);
+    },
+    setVisible(next) {
+      visible = next;
+      layer.setVisible(next);
+    },
+    setDpr(next) {
+      dpr = next;
+      layer.setDpr(next);
+    },
+    update: (camera, bufferHeight) => layer.update(camera, bufferHeight),
+    dispose: () => layer.dispose(),
+  };
 }
 
 /**
@@ -186,20 +219,9 @@ function coarsePointer(): boolean {
  * simplified no further than `ROAD_LOD_TOLERANCE_PX` on screen, one mesh per cell and pass built
  * the first time it is needed.
  */
-export function createRoadLayer(options: {
-  scene: THREE.Scene;
-  meta: TilesMeta;
-  dpr: number;
-  /** Buffer colours are sRGB-encoded numbers (the 2D scene) rather than linear light. */
-  displayReferred: boolean;
-  /** The flat 2D view: everything at y=0, no depth test. */
-  flat: boolean;
-  invalidate: () => void;
-  /** Which renderer draws the roads; default `ROAD_RENDERER` or `?roads=` (benchmarks pin it). */
-  renderer?: 'sdf' | 'mesh';
-}): RoadLayer {
+function createRendererLayer(options: RoadLayerOptions & { renderer: RoadRenderer }): RoadLayer {
   const { scene, meta, displayReferred, flat, invalidate } = options;
-  if ((options.renderer ?? roadRenderer()) === 'sdf') {
+  if (options.renderer === 'sdf') {
     return createSdfRoadLayer({
       scene,
       dpr: options.dpr,
