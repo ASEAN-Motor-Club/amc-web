@@ -75,7 +75,7 @@
         vehicleKey:
           item.vehicleKey.case === 'vehicleKeyEnum'
             ? vehicleKeyToString(item.vehicleKey.value)
-            : (item.vehicleKey.value ?? 'None'),
+            : item.vehicleKey.value || 'None',
         guid: item.uniqueId,
         hidden: item.hidden,
       };
