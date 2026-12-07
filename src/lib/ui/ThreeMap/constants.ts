@@ -269,7 +269,7 @@ export const ROAD_RENDERER: 'sdf' | 'mesh' | 'auto' = 'auto';
  * 0); farther out it thins. `blockCells`: cells per side of a bounding block the 3D ray skips in
  * one step. `maxCellsPerRay`: the most blocks and cells a 3D ray visits, front to back.
  * `maxFootprintStretch`: 3D, the most a pixel's ground footprint stretches along the view at grazing
- * angles (1 / sin elevation) for the hairline and anti-aliasing; more smears roads near the horizon.
+ * angles (1 / sin elevation) for anti-aliasing; more smears roads near the horizon.
  * `tieMeters` + `tiePerMeter` x distance: hits of one pass this close are one surface (coverage merges).
  */
 export const ROAD_SDF = {

@@ -570,17 +570,23 @@ export function createSdfRoadLayer(options: {
                 const s = clamp(dot(point.xz.sub(seg.a), along), 0, 1);
                 const fromRoad = point.xz.sub(seg.a).sub(ab.mul(s));
                 const distance = length(fromRoad);
+                // The hairline is the mesh's: half the minimum CSS width at this depth, on the
+                // ground - foreshortened on screen near the horizon as the mesh ribbon is.
+                const half = max(seg.halfWidth, minHalf.mul(metersPerDevicePxAt(t)).mul(dprU));
                 // The pixel's ground footprint along the SDF gradient: one pixel across the
-                // view, stretched by 1 / sin(elevation) along it (capped), so a road seen
-                // edge-on keeps its minimum width and its anti-aliasing on screen.
+                // view, stretched by 1 / sin(elevation) along it (capped). Coverage is the share
+                // of that footprint the road's cross-section fills (a box filter), so a road
+                // thinner than a pixel there fades out rather than breaking up.
                 const gradient = fromRoad.div(max(distance, 1e-6));
                 const c = dot(gradient, viewXZ);
                 const footprint = metersPerDevicePxAt(t).mul(
                   c.mul(c).mul(stretchSq.sub(1)).add(1).sqrt(),
                 );
-                const half = max(seg.halfWidth, minHalf.mul(footprint).mul(dprU));
+                const filled = min(distance.add(footprint.mul(0.5)), half).sub(
+                  max(distance.sub(footprint.mul(0.5)), half.negate()),
+                );
                 return {
-                  cover: clamp(float(0.5).sub(distance.sub(half).div(footprint)), 0, 1),
+                  cover: clamp(filled.div(footprint), 0, 1),
                   half,
                 };
               };

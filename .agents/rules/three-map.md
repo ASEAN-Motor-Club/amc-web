@@ -415,9 +415,12 @@ run it.
   Ends are round, not cut square like the mesh's: where a wider road ends on a narrower one its
   cap pokes out of the far side as a small knob. The first hit covering the pixel whole ends the march after its cell
   (min-distance early-out, with slack for the rank pull and ties). Do not march cell by cell
-  without the blocks: grazing rays run out of `maxCellsPerRay` before far roads. The hairline and
-  AA use the pixel's ground footprint stretched by 1/sin(elevation) along the SDF gradient (capped
-  at `maxFootprintStretch`), or roads seen edge-on near the horizon thin out and break up.
+  without the blocks: grazing rays run out of `maxCellsPerRay` before far roads. The hairline is the
+  mesh's (half the minimum CSS width at the depth, on the ground), so near the horizon it
+  foreshortens like the ribbon. Only the AA footprint is stretched by 1/sin(elevation) along the
+  SDF gradient (capped at `maxFootprintStretch`), and coverage is a box filter over it: a road
+  thinner than a pixel fades instead of breaking up. Stretching the hairline too kept far roads at
+  full width on screen - visibly bolder than the mesh's.
 - Measured, road GPU ms over no roads, mesh / sdf. Android phone (WebGL2, 688x760): 2D island
   0.9 / 2.2, 2D town 0.7 / 1.5, 3D overhead 5.3 / 17.0, 3D tilted 10.4 / 17.0, 3D near the ground
   9.4 / 15.9 (before the per-cell pieces, 2D quads and 3D stencil gate, the 2D SDF cost 5.5 and 4.3 ms). 3D
