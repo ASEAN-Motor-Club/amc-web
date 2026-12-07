@@ -176,9 +176,11 @@ export function createRoadLayer(options: {
   /** The flat 2D view: everything at y=0, no depth test. */
   flat: boolean;
   invalidate: () => void;
+  /** Which renderer draws the roads; default `ROAD_RENDERER` or `?roads=` (benchmarks pin it). */
+  renderer?: 'sdf' | 'mesh';
 }): RoadLayer {
   const { scene, meta, displayReferred, flat, invalidate } = options;
-  if (roadRenderer() === 'sdf') {
+  if ((options.renderer ?? roadRenderer()) === 'sdf') {
     return createSdfRoadLayer({
       scene,
       dpr: options.dpr,
