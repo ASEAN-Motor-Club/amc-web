@@ -59,6 +59,15 @@ export default defineConfig(({ mode }) => {
         adapter: adapter({ fallback: 'fallback.html' }),
         // Prerendered `event.url` / `page.url` carry the real origin, so canonical and og:url are absolute.
         paths: { origin: siteOrigin },
+        prerender: {
+          // /releases/ is a static tree nginx serves from /var/lib/mod-releases, not a route in
+          // this app. The crawler still follows same-origin links to the mod paks and mod docs
+          // from /mods, so those 404s are expected rather than broken links.
+          handleHttpError: ({ path, message }) => {
+            if (path === '/releases' || path.startsWith('/releases/')) return;
+            throw new Error(message);
+          },
+        },
       }),
       paraglideVitePlugin({
         emitTsDeclarations: true,

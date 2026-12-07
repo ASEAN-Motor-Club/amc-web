@@ -170,7 +170,8 @@
     "amc_cup": "AMC Cup",
     "details": "Detail",
     "join_discord": "GABUNG DISCORD KAMI",
-    "pak_conflict": "Konflik Mod"
+    "pak_conflict": "Konflik Mod",
+    "mods": "Mod"
   },
   "pak": {
     "conflict": {
@@ -531,5 +532,21 @@
       "title": "Tidak dapat memuat rumah",
       "desc": "Gagal memuat rumah ini. Server penampil rumah mungkin sedang offline."
     }
+  },
+  "mods": {
+    "head": "Mod Klien | {siteName}",
+    "title": "Mod Klien",
+    "eyebrow": "Motor Town {version}",
+    "intro": "Semua mod yang dijalankan server {server} di sisi klien, beserta tautan unduhannya. Mod bersifat opsional — kamu tetap bisa bergabung tanpanya — tetapi kamu tidak akan melihat atau memakai bagian yang ditambahkannya.",
+    "meta_description": "Unduh mod klien yang dipakai server Motor Town ASEAN Motor Club.",
+    "install_title": "Pemasangan",
+    "install_1": "Tutup Motor Town.",
+    "install_2": "Letakkan file .pak di",
+    "install_2_suffix": "di dalam folder game.",
+    "install_3": "Jalankan game, buka Mods [Review] di menu utama, aktifkan semua mod yang dipasang, lalu mulai ulang saat diminta.",
+    "install_note": "Gunakan hanya versi yang tercantum di halaman ini. Pak untuk versi game lain bisa membuat klien crash.",
+    "nexus": "Nexus Mods",
+    "required": "Wajib",
+    "updated": "Diperbarui {date}"
   }
 }

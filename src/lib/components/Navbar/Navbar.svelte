@@ -93,6 +93,11 @@
       ],
     },
     {
+      href: '/mods',
+      label: m['navbar.mods'](),
+      icon: modsIcon,
+    },
+    {
       href: '/radio',
       label: m['navbar.radio'](),
       textClass: playerContext.isPlaying ? '!text-orange-500' : undefined,
@@ -203,6 +208,13 @@
 {#snippet pakIcon(pathMatch: boolean)}
   <NavbarIcon
     class="icon-[material-symbols--folder-zip-outline-rounded] group-hover:text-yellow-500"
+    {pathMatch}
+  />
+{/snippet}
+
+{#snippet modsIcon(pathMatch: boolean)}
+  <NavbarIcon
+    class="icon-[material-symbols--extension-outline] group-hover:text-amber-500"
     {pathMatch}
   />
 {/snippet}
