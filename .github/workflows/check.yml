@@ -59,6 +59,12 @@ jobs:
       - name: 🌐 Generate i18n
         run: pnpm paraglide:compile
 
+      - name: 🌐 Check translations
+        run: pnpm check:i18n
+
+      - name: 🌐 Report missing translations
+        run: pnpm check:i18n:missing
+
       - name: 🎨 Lint code
         run: pnpm lint
 

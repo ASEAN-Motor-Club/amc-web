@@ -61,6 +61,7 @@ export default defineConfig(({ mode }) => {
         paths: { origin: siteOrigin },
       }),
       paraglideVitePlugin({
+        emitTsDeclarations: true,
         project: './project.inlang',
         outdir: './src/lib/paraglide',
         strategy: ['custom-svelteReactiveLocale', 'baseLocale'],

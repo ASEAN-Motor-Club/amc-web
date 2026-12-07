@@ -12,6 +12,7 @@ import importX from 'eslint-plugin-import-x';
 import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
 import { loadConfig } from '@sveltejs/load-config';
 import { defineConfig } from 'eslint/config';
+import paraglide from '@inlang/paraglide-js/eslint';
 
 const svelteConfig = (await loadConfig('./', { traverse: false }))?.config;
 
@@ -125,6 +126,14 @@ export default defineConfig(
     rules: {
       // `void state;` inside `$effect` is how a dependency is tracked without using its value.
       '@typescript-eslint/no-meaningless-void-operator': 'off',
+    },
+  },
+  {
+    // `m[key]` / `{ ...m }` pull the whole catalog into the bundle; map the messages a UI needs instead.
+    // Our imports go through the `#messages` alias, which the rule's default path match misses.
+    plugins: { paraglide },
+    rules: {
+      'paraglide/no-dynamic-message-access': ['error', { messageModules: ['#messages'] }],
     },
   },
   storybook.configs['flat/recommended'],

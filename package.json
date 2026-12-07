@@ -26,13 +26,16 @@
     "build:storybook": "storybook build",
     "paraglide:compile": "pnpm exec paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide",
     "proto:generate": "buf generate",
-    "build:pakop": "dotnet build wasm/pakop/Pakop.csproj -c Release"
+    "build:pakop": "dotnet build wasm/pakop/Pakop.csproj -c Release",
+    "check:i18n": "inlang check --project ./project.inlang --empty-translations --empty-variants --missing-variables --unknown-variables --missing-markup --missing-variants --missing-selectors",
+    "check:i18n:missing": "inlang check --project ./project.inlang --missing-translations --no-fail"
   },
   "devDependencies": {
     "@bufbuild/buf": "1.75.0",
     "@bufbuild/protoc-gen-es": "2.17.0",
     "@eslint/compat": "2.1.1",
     "@eslint/js": "10.0.1",
+    "@inlang/cli": "3.9.0",
     "@storybook/addon-svelte-csf": "5.1.6",
     "@storybook/addon-themes": "10.6.7",
     "@storybook/sveltekit": "10.6.7",

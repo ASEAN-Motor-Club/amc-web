@@ -25,6 +25,16 @@ vite.config.ts.timestamp-*
 # Paraglide
 src/lib/paraglide
 
+# inlang SDK local state (cache, .lix, README) — mirrors the .gitignore the SDK
+# writes into project.inlang/, which only `init`/save creates, so fresh clones lack it
+project.inlang/*
+!project.inlang/settings.json
+!project.inlang/descriptions.json
+!project.inlang/paraglide.config.js
+!project.inlang/paraglide.config.mjs
+!project.inlang/paraglide.config.ts
+!project.inlang/paraglide.config.cjs
+
 *storybook.log
 storybook-static
 
