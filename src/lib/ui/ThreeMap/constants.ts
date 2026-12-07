@@ -216,13 +216,25 @@ export const ROAD_GROUND_OFFSET_M = 0.5;
  * the depth test against coarse LOD terrain far away while hills still hide what is behind them. */
 export const ROAD_DEPTH_BIAS = { meters: 2, perMeter: 0.004 } as const;
 /**
-/**
- * 3D roads are solid slabs this many drawn half-widths tall (`WorldLinesOptions.box`): the ribbon at
- * the spline, a top face above it and walls between. The drawn half-width grows with distance once
- * the width is clamped to its CSS minimum, as the terrain LOD gets coarser, so the slab rises over
- * coarse ground far away and stays low up close. Taller reads as a raised wall.
+ * Extra pull per rank up the road stack (track over paved over gravel over dirt over mud): where
+ * roads lie at one height, as at a junction, the higher one is nearer by this and wins the depth
+ * prepass. Enough to beat the spline-height noise between two roads seen at a grazing angle; a
+ * lower road truly in front by more still hides the higher one.
  */
-export const ROAD_BOX_HEIGHT = 0.6;
+export const ROAD_DEPTH_RANK_STEP = { meters: 0.3, perMeter: 0.001 } as const;
+/** 3D: the roads' depth-only prepass, before every road pass's colour (`ROAD_RENDER_ORDER`). */
+export const ROAD_DEPTH_PREPASS_RENDER_ORDER = 0.095;
+/**
+/**
+ * 3D roads are solid slabs (`WorldLinesOptions.box`): the ribbon at the spline, a top face above it
+ * and walls between, `height` drawn half-widths of a reference road tall - the typical 7 m road,
+ * clamped to the paved hairline far away. One height for every road, so where roads meet their
+ * tops are flush (sized by each road's own width, a 7 m dirt road ran into the wall of an 18 m
+ * highway half as tall again). The drawn half-width grows with distance once clamped, as the
+ * terrain LOD gets coarser, so the slab rises over coarse ground far away and stays low up close.
+ * Taller reads as a raised wall.
+ */
+export const ROAD_BOX = { height: 0.6, halfWidthM: 3.5, minWidthCss: 2 } as const;
 /**
  * Road quadtree levels, root first (`roadLod.ts`): each keeps the network to `toleranceM` of the
  * source spline (the last is the source itself) in a grid of `cellsPerSide` squared cells over

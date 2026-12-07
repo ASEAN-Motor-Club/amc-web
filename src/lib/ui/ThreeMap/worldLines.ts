@@ -31,11 +31,14 @@ import {
  * renderer's MSAA.
  *
  * With `box` (3D) the road is a solid slab: the ribbon at the spline's height, the same footprint
- * again as a top face `box` drawn half-widths above it, and vertical walls joining them along both
+ * again as a top face `box.height` reference half-widths above it, and vertical walls joining them along both
  * sides, around the outside of every bend and across the road's own ends. Where the rendered ground
  * rises over the spline and hides the ribbon, the top and walls still show, so the road reads
- * through coarse terrain. Every face is one flat colour, so only the slab's outline shows: faces
- * inside it (the walls on the inner side of a bend) cost triangles but change nothing.
+ * through coarse terrain. The height follows one reference road (`box.halfWidthM` up close, the
+ * `box.minWidthCss` hairline far away), not each road's own width, so every road at a point is
+ * equally tall and where roads meet their tops are flush: a narrow road never runs into the wall of
+ * a wider, taller one. Every face is one flat colour, so only the slab's outline shows: faces inside
+ * it (the walls on the inner side of a bend) cost triangles but change nothing.
  *
  * Every pixel is blended once per stencil mark (bit `4 + stencilBit`), so crossing roads, a ribbon
  * folding on a hairpin and the faces of one slab over each other never darken. Passes sharing a mark
@@ -44,6 +47,13 @@ import {
  * With `depthTest` every ribbon vertex is pulled toward the camera along its view ray (same pixel,
  * nearer depth) by `depthBias`, a constant plus a fraction of the distance, so the ribbon wins
  * against the coarser LOD meshes approximating the ground while hills still hide what is behind.
+ *
+ * With `depthPrepass` (3D) every mesh comes with a depth-only twin drawn at that earlier render
+ * order: the passes' twins first write the nearest road surface of every pixel, then each pass
+ * colours only where its own surface is that nearest one (the default less-or-equal test against
+ * the same depth). Roads then hide each other by depth - a road in front of another's wall shows
+ * its whole slab - and the stencil only settles exact ties. Where roads lie at one height (tops of
+ * a junction) a higher pass gets a larger `depthBias`, so it is nearer and wins.
  */
 export interface WorldLinesOptions {
   renderOrder: number;
@@ -54,11 +64,16 @@ export interface WorldLinesOptions {
   /** Depth-test against the terrain (3D). Off: the ribbon draws over everything below its order. */
   depthTest?: boolean;
   depthBias?: { meters: number; perMeter: number };
+  /** With `depthTest`: also make each mesh's depth-only twin, drawn at this render order (before
+   * every pass's colour) so the passes occlude each other by depth. */
+  depthPrepass?: { renderOrder: number };
   /**
-   * Draw a solid slab this many drawn half-widths tall (3D). Tied to the drawn width, the top never
-   * moves more than about a width on screen from the ribbon, however far away the road is.
+   * Draw a solid slab (3D), `height` times the drawn half-width of a reference road `halfWidthM`
+   * wide, clamped to `minWidthCss` like the ribbons - the same for every road, so tops meet flush.
+   * Tied to a drawn width, the top never moves more than about a width on screen from the ribbon,
+   * however far away the road is.
    */
-  box?: number;
+  box?: { height: number; halfWidthM: number; minWidthCss: number };
   /** This pass's stencil mark (0..3). Passes sharing it colour each pixel once between them (the
    * first drawn wins); a distinct mark blends independently of other passes. */
   stencilBit: number;
@@ -80,9 +95,10 @@ export interface Polyline {
 
 /** One draw pass of ribbons: a material shared by every mesh it makes. */
 export interface RibbonPass {
-  /** A mesh drawing these lines in this pass (dispose its geometry when dropping it), or
-   * undefined when none of them has a segment to draw. */
-  createMesh: (polylines: Polyline[]) => THREE.Mesh | undefined;
+  /** The meshes drawing these lines in this pass (with `depthPrepass`, its depth-only twin first,
+   * sharing the geometry - dispose it once when dropping them), or none when none of the lines has
+   * a segment to draw. */
+  createMesh: (polylines: Polyline[]) => THREE.Mesh[];
   setDpr: (dpr: number) => void;
   /** Disposes the material; meshes are the caller's. */
   dispose: () => void;
@@ -334,7 +350,7 @@ export function createRibbonPass(options: WorldLinesOptions): RibbonPass {
   const minWidthU = uniform(options.minWidthCss);
   const depthTest = options.depthTest ?? false;
   const bias = options.depthBias ?? { meters: 0, perMeter: 0 };
-  const box = options.box ?? 0;
+  const box = options.box;
   const mark = 0x10 << options.stencilBit;
 
   const center = attribute<'vec3'>('position');
@@ -352,9 +368,13 @@ export function createRibbonPass(options: WorldLinesOptions): RibbonPass {
     .mul(0.5)
     .div(max(viewProj.mul(vec4(center, 1)).w, cameraNear));
   const half = max(halfWidthM, minWidthU.mul(dprU).mul(0.5).div(pxPerMeter));
-  // The ribbon at the spline (level 0), the slab's top `box` half-widths above it (level 1).
+  // The ribbon at the spline (level 0), the slab's top above it (level 1): the same height for
+  // every road at this distance, so roads meeting here have flush tops.
   const level = attribute<'float'>('level');
-  let world = center.add(vec3(offset.x, level.mul(box), offset.y).mul(half));
+  const lift = box
+    ? max(dprU.mul(box.minWidthCss / 2).div(pxPerMeter), box.halfWidthM).mul(box.height)
+    : 0;
+  let world = center.add(vec3(offset.x.mul(half), level.mul(lift), offset.y.mul(half)));
   if (depthTest) {
     const toEye = cameraPosition.sub(world);
     const pull = length(toEye).mul(bias.perMeter).add(bias.meters);
@@ -375,24 +395,44 @@ export function createRibbonPass(options: WorldLinesOptions): RibbonPass {
   material.stencilFuncMask = mark;
   material.stencilZPass = THREE.ReplaceStencilOp;
   material.stencilWriteMask = mark;
+  // Same vertex stage, so the twin's depth is exactly the colour pass's own.
+  const depthMaterial =
+    depthTest && options.depthPrepass
+      ? new MeshBasicNodeMaterial({
+          side: THREE.DoubleSide,
+          depthTest: true,
+          depthWrite: true,
+          colorWrite: false,
+          transparent: true,
+          fog: false,
+        })
+      : undefined;
+  if (depthMaterial) depthMaterial.vertexNode = material.vertexNode;
 
   return {
     createMesh(polylines) {
-      const buffers = buildRibbon(lineInfos(polylines), box > 0);
-      if (buffers.indices.length === 0) return undefined;
+      const buffers = buildRibbon(lineInfos(polylines), box !== undefined);
+      if (buffers.indices.length === 0) return [];
       const geometry = new THREE.BufferGeometry();
       buffers.apply(geometry);
-      const mesh = new THREE.Mesh(geometry, material);
-      // The road layer culls whole cells itself; the GPU-side widening defeats three's bounds.
-      mesh.frustumCulled = false;
-      mesh.renderOrder = options.renderOrder;
-      return mesh;
+      const meshFor = (meshMaterial: MeshBasicNodeMaterial, renderOrder: number) => {
+        const mesh = new THREE.Mesh(geometry, meshMaterial);
+        // The road layer culls whole cells itself; the GPU-side widening defeats three's bounds.
+        mesh.frustumCulled = false;
+        mesh.renderOrder = renderOrder;
+        return mesh;
+      };
+      const mesh = meshFor(material, options.renderOrder);
+      return depthMaterial && options.depthPrepass
+        ? [meshFor(depthMaterial, options.depthPrepass.renderOrder), mesh]
+        : [mesh];
     },
     setDpr(dpr) {
       dprU.value = dpr;
     },
     dispose() {
       material.dispose();
+      depthMaterial?.dispose();
     },
   };
 }

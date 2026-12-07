@@ -9,6 +9,8 @@ import {
 } from '#lib/tw-var.ts';
 import {
   ROAD_DEPTH_BIAS,
+  ROAD_DEPTH_RANK_STEP,
+  ROAD_DEPTH_PREPASS_RENDER_ORDER,
   ROAD_GROUND_OFFSET_M,
   ROAD_GROUND_REFERENCE_SRGB,
   ROAD_LOD_LEVELS,
@@ -16,7 +18,7 @@ import {
   ROAD_MIN_WIDTH_CSS,
   ROAD_OPACITY,
   ROAD_RENDER_ORDER,
-  ROAD_BOX_HEIGHT,
+  ROAD_BOX,
 } from './constants.ts';
 import { gameCoordToWorld } from './coords.ts';
 import { makeColor, pxPerWorldUnit } from './poi.ts';
@@ -115,7 +117,8 @@ const PASS_ORDER = [Pass.Track, Pass.Paved, Pass.Gravel, Pass.Dirt, Pass.Rough] 
  * The road network over the map, drawn the way the game's own map does: every road a ribbon swept
  * along its spline at its real width, never thinner than a hairline (`worldLines.ts`). In 3D the
  * ribbons lie at the spline heights the game placed them at and are depth-tested against the
- * terrain; in 2D they lie flat. Translucent like the game's, yet every pixel shows one road only:
+ * terrain, and occlude each other by depth through a depth-only prepass (a road in front of
+ * another's wall shows its whole slab); in 2D they lie flat. Translucent like the game's, yet every pixel shows one road only:
  * the passes draw top of the stack first and share one stencil mark, so a pixel any road has
  * coloured is never blended again - a lower road never shows through a higher one at a junction,
  * and crossings and folds never darken.
@@ -136,7 +139,7 @@ export function createRoadLayer(options: {
 }): RoadLayer {
   const { scene, meta, displayReferred, flat, invalidate } = options;
   let dpr = options.dpr;
-  const box = flat ? undefined : ROAD_BOX_HEIGHT;
+  const box = flat ? undefined : ROAD_BOX;
   const passes = PASS_ORDER.map((pass, i) => ({
     style: PASSES[pass],
     ribbon: createRibbonPass({
@@ -144,7 +147,13 @@ export function createRoadLayer(options: {
       dpr,
       minWidthCss: PASSES[pass].minWidthCss,
       depthTest: !flat,
-      depthBias: ROAD_DEPTH_BIAS,
+      // Higher in the stack, nearer: where roads lie at one height the higher one wins by depth.
+      depthBias: {
+        meters: ROAD_DEPTH_BIAS.meters + (PASS_ORDER.length - 1 - i) * ROAD_DEPTH_RANK_STEP.meters,
+        perMeter:
+          ROAD_DEPTH_BIAS.perMeter + (PASS_ORDER.length - 1 - i) * ROAD_DEPTH_RANK_STEP.perMeter,
+      },
+      depthPrepass: flat ? undefined : { renderOrder: ROAD_DEPTH_PREPASS_RENDER_ORDER },
       box,
       // One mark for every pass: drawn top first, a lower pass skips what a higher one covered.
       stencilBit: 0,
@@ -158,7 +167,8 @@ export function createRoadLayer(options: {
   let shown: string[] = [];
   let widestHalfM = 0;
   const widestMinCss = Math.max(...passes.map(({ style }) => style.minWidthCss));
-  const topLift = 1 + (box ?? 0);
+  // The slab's reference road is no wider than the widest drawn one, so its top lifts by no more.
+  const topLift = 1 + (box?.height ?? 0);
 
   function linesOf(style: PassStyle, roads: Road[]): Polyline[] {
     const color = style.color(displayReferred);
@@ -188,10 +198,9 @@ export function createRoadLayer(options: {
 
   function clearMeshes(): void {
     for (const list of meshes.values()) {
-      for (const mesh of list) {
-        group.remove(mesh);
-        mesh.geometry.dispose();
-      }
+      for (const mesh of list) group.remove(mesh);
+      // A mesh and its depth twin share one geometry.
+      for (const geometry of new Set(list.map((mesh) => mesh.geometry))) geometry.dispose();
     }
     meshes.clear();
     shown = [];
@@ -201,7 +210,7 @@ export function createRoadLayer(options: {
     let list = meshes.get(key);
     const cell = lod?.cells.get(key);
     if (!list && cell) {
-      list = passes.flatMap(({ ribbon }, p) => ribbon.createMesh(cell.passes[p]) ?? []);
+      list = passes.flatMap(({ ribbon }, p) => ribbon.createMesh(cell.passes[p]));
       for (const mesh of list) {
         mesh.visible = false;
         group.add(mesh);
