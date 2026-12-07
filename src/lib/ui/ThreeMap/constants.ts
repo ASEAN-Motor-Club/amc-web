@@ -148,10 +148,20 @@ export const TERRAIN_ROUGHNESS = 0.95;
  */
 export const WATER_OCEAN_COLOR = [27, 55, 92] as const;
 export const WATER_OCEAN_TOLERANCE = { inner: 0.05, outer: 0.12 } as const;
-/** Inland water comes in more than one paint: the dark-green lakes and the teal quarry ponds. */
-export const WATER_LAKE_COLORS = [
-  [2, 22, 16],
-  [2, 33, 40],
+/**
+ * Inland water paints, each a line from one stored colour to another (a texel matches by its
+ * distance to the line): the dark-green lakes shade bluer toward their deep middle, from
+ * (2,22,16) at the shore to (2,21,30), and the teal quarry ponds are one flat colour.
+ */
+export const WATER_LAKE_PAINTS = [
+  [
+    [2, 22, 16],
+    [2, 21, 30],
+  ],
+  [
+    [2, 33, 40],
+    [2, 33, 40],
+  ],
 ] as const;
 export const WATER_LAKE_TOLERANCE = { inner: 0.02, outer: 0.05 } as const;
 /**

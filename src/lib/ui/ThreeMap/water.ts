@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   cameraViewMatrix,
+  clamp,
   color,
   distance,
   dot,
@@ -23,7 +24,7 @@ import {
   WATER_GLINT_COLOR,
   WATER_GLINT_SHININESS,
   WATER_GLINT_STRENGTH,
-  WATER_LAKE_COLORS,
+  WATER_LAKE_PAINTS,
   WATER_LAKE_TOLERANCE,
   WATER_OCEAN_COLOR,
   WATER_OCEAN_TINT,
@@ -43,14 +44,28 @@ export interface WaterNodes {
 /** World-space direction toward the sun, for the glint: the scene sets it from its sun light. */
 export const waterSunDirection = uniform(new THREE.Vector3(0, 1, 0));
 
-const srgb = ([r, g, b]: readonly [number, number, number]) => vec3(r / 255, g / 255, b / 255);
+type Rgb = readonly [number, number, number];
 
-/** 1 at `target` (within `inner`), fading to 0 at `outer`. */
+const srgb = ([r, g, b]: Rgb) => vec3(r / 255, g / 255, b / 255);
+
+/** 1 within `inner` of the colour line `from`..`to` (a single colour when equal), fading to 0
+ * at `outer`. */
 const colourMask = (
   c: Node<'vec3'>,
-  target: readonly [number, number, number],
+  from: Rgb,
+  to: Rgb,
   { inner, outer }: { inner: number; outer: number },
-) => float(1).sub(smoothstep(inner, outer, distance(c, srgb(target))));
+) => {
+  const a = srgb(from);
+  const span = [to[0] - from[0], to[1] - from[1], to[2] - from[2]].map((v) => v / 255);
+  const lengthSq = span[0] ** 2 + span[1] ** 2 + span[2] ** 2;
+  let nearest: Node<'vec3'> = a;
+  if (lengthSq > 0) {
+    const d = vec3(span[0], span[1], span[2]);
+    nearest = a.add(d.mul(clamp(dot(c.sub(a), d).div(lengthSq), 0, 1)));
+  }
+  return float(1).sub(smoothstep(inner, outer, distance(c, nearest)));
+};
 
 function buildWaterNodes(): WaterNodes {
   // Each material's own `map`: one node graph serves every patch. The renderer caches a
@@ -59,10 +74,10 @@ function buildWaterNodes(): WaterNodes {
   // The texture is sRGB, so the sample is linear; the reference colours are stored bytes. The
   // exact transfer matters: a 2.2 gamma is off by ~0.025 on dark colours like the lakes.
   const stored = sRGBTransferOETF(sample.rgb) as Node<'vec3'>;
-  const ocean = colourMask(stored, WATER_OCEAN_COLOR, WATER_OCEAN_TOLERANCE);
-  const lake = WATER_LAKE_COLORS.map((c) => colourMask(stored, c, WATER_LAKE_TOLERANCE)).reduce(
-    (a, b) => max(a, b),
-  );
+  const ocean = colourMask(stored, WATER_OCEAN_COLOR, WATER_OCEAN_COLOR, WATER_OCEAN_TOLERANCE);
+  const lake = WATER_LAKE_PAINTS.map(([from, to]) =>
+    colourMask(stored, from, to, WATER_LAKE_TOLERANCE),
+  ).reduce((a, b) => max(a, b));
   const water = max(ocean, lake);
 
   // Everything in view space, off a flat surface whatever the terrain mesh does.
