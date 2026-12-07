@@ -138,9 +138,59 @@ export const SKIRT_KNEE = 25;
 export const NEAR_PLANE_ALTITUDE_FRACTION = 0.15;
 export const NEAR_PLANE_MIN = 2;
 export const NEAR_PLANE_MAX = 1500;
+/** Roughness of dry 3D terrain: matte, no visible sun highlight. */
+export const TERRAIN_ROUGHNESS = 0.95;
+/**
+ * Water is found per texel from the colour tiles (`water.ts`): the ocean and lakes are painted in
+ * near-flat colours no land uses. Colours are the stored sRGB bytes; each mask is 1 within
+ * `inner` and fades to 0 at `outer` (sRGB distance, 0..√3), which absorbs AVIF noise and gives the
+ * shallow coastal blend a soft edge. Lake tolerances are tighter: dark forest edges sit close by.
+ */
+export const WATER_OCEAN_COLOR = [27, 55, 92] as const;
+export const WATER_OCEAN_TOLERANCE = { inner: 0.05, outer: 0.12 } as const;
+/**
+ * Inland water paints, each a chain of stored colours (a texel matches by its distance to the
+ * nearest link). The dark-green lakes run from the rivers' greener (6,28,15) through the shore's
+ * (2,22,16) to the bluer deep middle (2,21,30); the teal quarry ponds run from (2,32,40) in the
+ * core to (8,46,48) at the rim. Checked over every z5 tile: no pond is left with an unshaded
+ * middle or rim, and nothing on land matches.
+ */
+export const WATER_LAKE_PAINTS = [
+  [
+    [6, 28, 15],
+    [2, 22, 16],
+    [2, 21, 30],
+  ],
+  [
+    [2, 32, 40],
+    [8, 46, 48],
+  ],
+] as const;
+/** Tight: the dark rows of the solar farm, (8,16,16), sit 0.033 from the lake line. */
+export const WATER_LAKE_TOLERANCE = { inner: 0.015, outer: 0.035 } as const;
+/**
+ * Areas (game cm, the x/y of `gameCoordToWorld`) where nothing is water whatever its paint: places
+ * painted in colours that match a water paint. The Dragstrip's dark asphalt and blue trim do.
+ */
+export const WATER_EXCLUDED_AREAS = [
+  { name: 'Dragstrip', minX: 344_700, maxX: 434_800, minY: 1_106_000, maxY: 1_137_000 },
+] as const;
+/** Water's normal is straight up once its mask reaches this (blending from 0): any trace of water
+ * is a flat surface. */
+export const WATER_FLAT_NORMAL_BY = 0.1;
+/** Water roughness: the sun glint is the standard specular at this roughness. */
+export const WATER_ROUGHNESS = 0.2;
+/** The ocean is tinted toward this colour by this much (the look of the old translucent ocean
+ * layer over the stored navy); lakes keep their own colour. */
+export const WATER_OCEAN_TINT = 0x2f7fa8;
+export const WATER_OCEAN_TINT_STRENGTH = 0.35;
+/** Sky reflected by water (emissive, linear-working colour), scaled by Schlick fresnel from
+ * `WATER_FRESNEL_F0` (real water's) straight down to 1 at grazing angles: dark water from above
+ * keeps its paint, and brightens toward the horizon. */
+export const WATER_SKY_COLOR = 0x8fb8e0;
+export const WATER_FRESNEL_F0 = 0.02;
+export const WATER_SKY_STRENGTH = 0.8;
 /** Duration of the 3D -> 2D camera reset and of the canvas cross-fade (ms). */
-/** Ocean surface opacity over the seabed terrain. */
-export const OCEAN_OPACITY = 0.35;
 export const SWITCH_GLIDE_S = 0.6;
 export const MAP_FADE_MS = 250;
 

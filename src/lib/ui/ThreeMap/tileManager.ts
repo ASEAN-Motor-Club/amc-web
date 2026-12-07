@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { Renderer } from 'three/webgpu';
+import { MeshStandardNodeMaterial, type Renderer } from 'three/webgpu';
 import type { MapControls } from './cameraRig.ts';
 import {
   BASE_PRELOAD_ZOOM,
@@ -7,6 +7,7 @@ import {
   SKIRT_FLARE,
   SKIRT_FLOOR_MARGIN,
   SKIRT_KNEE,
+  TERRAIN_ROUGHNESS,
 } from './constants.ts';
 import {
   createFlatTileFactory,
@@ -29,6 +30,7 @@ import {
 import { buildEdgeOutline, tileLevelColor } from './debugTint.ts';
 import { createTileLoader, tileKey, type TileData, type TileRequest } from './tileLoader.ts';
 import type { TilesMeta, ActiveTile, LeafTile } from './three-map-types.ts';
+import { waterNodes, type WaterNodes } from './water.ts';
 
 /** What the manager builds: lit 3D terrain patches picked by the screen-space quadtree LOD, or -
  * for the 2D view - one flat, unlit quad per tile of a single zoom (no height fetches, no skirts). */
@@ -188,15 +190,21 @@ export function createTileManager(
   /** Applies the debug flags to a terrain patch's material (no rebuild needed). */
   function applyDebug(tile: ActiveTile): void {
     const material = tile.material;
-    if (!(material instanceof THREE.MeshStandardMaterial)) return;
+    if (!(material instanceof MeshStandardNodeMaterial)) return;
     if (material.wireframe !== debugWireframe) {
       material.wireframe = debugWireframe;
       material.needsUpdate = true;
     }
-    // Level colours replace the texture (a multiply on dark terrain is unreadable).
+    // Level colours replace the texture (a multiply on dark terrain is unreadable), and the
+    // water nodes with it: they sample the texture themselves and own the emissive slot.
     const map = debugTileLevel ? null : tile.texture;
     if (material.map !== map) {
+      const nodes: Partial<WaterNodes> = debugTileLevel ? {} : waterNodes(meta);
       material.map = map;
+      material.colorNode = nodes.colorNode ?? null;
+      material.roughnessNode = nodes.roughnessNode ?? null;
+      material.normalNode = nodes.normalNode ?? null;
+      material.emissiveNode = nodes.emissiveNode ?? null;
       material.needsUpdate = true;
     }
     // Emissive on a black base: the scene's strong lights would wash a lit colour out.
@@ -223,9 +231,10 @@ export function createTileManager(
       bounds: tileWorldRect(meta, 0, 0, 0),
       lean: patch.lean,
     });
-    const material = new THREE.MeshStandardMaterial({
-      map: data.texture,
-      roughness: 0.95,
+    // Colour, roughness, normal and emissive come from the shared water nodes, which sample `map`
+    // (applyDebug attaches both).
+    const material = new MeshStandardNodeMaterial({
+      roughness: TERRAIN_ROUGHNESS,
       metalness: 0,
       side: THREE.DoubleSide,
     });

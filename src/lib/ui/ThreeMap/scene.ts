@@ -5,7 +5,6 @@ import {
   CAMERA_FOV_DEG,
   FOG_FAR,
   FOG_NEAR,
-  OCEAN_OPACITY,
   ORTHO_BACKGROUND,
   SUN_DISTANCE,
   SWITCH_GLIDE_S,
@@ -34,7 +33,6 @@ import { createRoadLayer, type SwitchableRoadLayer } from './roads.ts';
 import { makeDisplayColor, viewportScale, type ViewportScale } from './poi.ts';
 import { pxToWorldXZ, topDownDistance, type MapViewState } from './view.ts';
 import { getViewBufferSize, setViewRect } from './viewRect.ts';
-import type { TilesMeta } from './three-map-types.ts';
 
 export type MapViewKind = 'perspective' | 'ortho';
 
@@ -132,39 +130,6 @@ export interface ThreeMapSceneOptions {
    * renders only into its top-left-anchored size, so animating it never resizes the canvas.
    * Defaults to the container. */
   viewportElement?: HTMLElement;
-}
-
-/** Adds the ocean plane at meta.oceanLevelMeters, exactly the map's world rect - nothing is
- * drawn past the map edge. Returns the mesh so the scene's dispose() can free its GPU
- * resources (geometry + material). */
-export function createOceanQuad(
-  scene: THREE.Scene,
-  meta: TilesMeta,
-): THREE.Mesh<THREE.PlaneGeometry, THREE.MeshStandardMaterial> | null {
-  if (meta.oceanLevelMeters == null) {
-    console.warn('tiles.json has no oceanLevelMeters - skipping the ocean quad');
-    return null;
-  }
-  const geometry = new THREE.PlaneGeometry(meta.widthMeters, meta.heightMeters);
-  geometry.rotateX(-Math.PI / 2);
-  // Terrain below the ocean level shows through the water, tinted. With a reversed-Z depth buffer
-  // the surface no longer z-fights the shoreline, so it can be a real water layer.
-  const material = new THREE.MeshStandardMaterial({
-    color: 0x2f7fa8,
-    roughness: 0.2,
-    metalness: 0.05,
-    transparent: true,
-    opacity: OCEAN_OPACITY,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: 1,
-    polygonOffsetUnits: 1,
-    side: THREE.FrontSide,
-  });
-  const mesh = new THREE.Mesh(geometry, material);
-  mesh.position.y = meta.oceanLevelMeters;
-  scene.add(mesh);
-  return mesh;
 }
 
 export function createThreeMapScene(
@@ -288,7 +253,6 @@ export function createThreeMapScene(
   };
   controls.addEventListener('change', onCameraChange);
 
-  const ocean = isOrtho ? null : createOceanQuad(scene, meta);
   const worldRect = mapRect(meta);
 
   const loadingManager = new THREE.LoadingManager();
@@ -596,8 +560,6 @@ export function createThreeMapScene(
       roads.dispose();
       groundHeights.dispose();
       tileManager.dispose();
-      ocean?.geometry.dispose();
-      ocean?.material.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     },
