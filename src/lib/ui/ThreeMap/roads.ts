@@ -9,6 +9,8 @@ import {
 } from '#lib/tw-var.ts';
 import {
   ROAD_DEPTH_BIAS,
+  ROAD_DEPTH_RANK_STEP,
+  ROAD_DEPTH_PREPASS_RENDER_ORDER,
   ROAD_GROUND_OFFSET_M,
   ROAD_GROUND_REFERENCE_SRGB,
   ROAD_LOD_LEVELS,
@@ -16,7 +18,7 @@ import {
   ROAD_MIN_WIDTH_CSS,
   ROAD_OPACITY,
   ROAD_RENDER_ORDER,
-  ROAD_BOX_HEIGHT,
+  ROAD_BOX,
 } from './constants.ts';
 import { gameCoordToWorld } from './coords.ts';
 import { makeColor, pxPerWorldUnit } from './poi.ts';
@@ -37,11 +39,14 @@ export interface RoadLayer {
 
 const CM_PER_M = 100;
 
-/** Draw passes bottom to top: unpaved under paved under race courses. */
+/** Road families, top of the stack first: race courses over tarmac over gravel over dirt over
+ * mud and off-road trails. */
 const enum Pass {
-  Unpaved,
-  Paved,
   Track,
+  Paved,
+  Gravel,
+  Dirt,
+  Rough,
 }
 
 interface PassStyle {
@@ -56,28 +61,31 @@ interface PassStyle {
  * not a road the game draws on its map.
  */
 const PASSES: Record<Pass, PassStyle> = {
-  [Pass.Unpaved]: {
-    kinds: ['dirt', 'gravel', 'mud', 'offroad'],
-    color: (d) => roadColor(colorYellow100, ROAD_OPACITY.road, d),
-    minWidthCss: ROAD_MIN_WIDTH_CSS.unpaved,
+  [Pass.Track]: {
+    kinds: ['track'],
+    color: (d) => roadColor(colorViolet300, ROAD_OPACITY.track, d),
+    minWidthCss: ROAD_MIN_WIDTH_CSS.track,
   },
   [Pass.Paved]: {
     kinds: ['paved'],
     color: (d) => roadColor(colorGray300, ROAD_OPACITY.road, d),
     minWidthCss: ROAD_MIN_WIDTH_CSS.paved,
   },
-  [Pass.Track]: {
-    kinds: ['track'],
-    color: (d) => roadColor(colorViolet300, ROAD_OPACITY.track, d),
-    minWidthCss: ROAD_MIN_WIDTH_CSS.track,
+  [Pass.Gravel]: {
+    kinds: ['gravel'],
+    color: (d) => roadColor(colorStone300, ROAD_OPACITY.road, d),
+    minWidthCss: ROAD_MIN_WIDTH_CSS.unpaved,
   },
-};
-
-/** Surfaces inside the unpaved pass keep their own tint. */
-const UNPAVED_TINT: Partial<Record<RoadKind, string>> = {
-  gravel: colorStone300,
-  mud: colorAmber200,
-  offroad: colorAmber200,
+  [Pass.Dirt]: {
+    kinds: ['dirt'],
+    color: (d) => roadColor(colorYellow100, ROAD_OPACITY.road, d),
+    minWidthCss: ROAD_MIN_WIDTH_CSS.unpaved,
+  },
+  [Pass.Rough]: {
+    kinds: ['mud', 'offroad'],
+    color: (d) => roadColor(colorAmber200, ROAD_OPACITY.road, d),
+    minWidthCss: ROAD_MIN_WIDTH_CSS.unpaved,
+  },
 };
 
 const srgbDecode = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
@@ -102,14 +110,18 @@ function roadColor(color: string, alpha: number, displayReferred: boolean): Rgba
   return [r, g, b, displayReferred ? alpha : linearLightAlpha(makeColor(color), alpha)];
 }
 
-const PASS_ORDER = [Pass.Unpaved, Pass.Paved, Pass.Track] as const;
+/** Draw order, top of the stack first: each pass only colours pixels no earlier one has. */
+const PASS_ORDER = [Pass.Track, Pass.Paved, Pass.Gravel, Pass.Dirt, Pass.Rough] as const;
 
 /**
  * The road network over the map, drawn the way the game's own map does: every road a ribbon swept
  * along its spline at its real width, never thinner than a hairline (`worldLines.ts`). In 3D the
  * ribbons lie at the spline heights the game placed them at and are depth-tested against the
- * terrain; in 2D they lie flat. Translucent like the game's, each pass blended once per sample; one
- * pass per family, so a pass never draws over a higher one at a junction.
+ * terrain, and occlude each other by depth through a depth-only prepass (a road in front of
+ * another's wall shows its whole slab); in 2D they lie flat. Translucent like the game's, yet every pixel shows one road only:
+ * the passes draw top of the stack first and share one stencil mark, so a pixel any road has
+ * coloured is never blended again - a lower road never shows through a higher one at a junction,
+ * and crossings and folds never darken.
  *
  * The roads sit in a quadtree (`roadLod.ts`): each frame draws only the cells in view, each
  * simplified no further than `ROAD_LOD_TOLERANCE_PX` on screen, one mesh per cell and pass built
@@ -127,7 +139,7 @@ export function createRoadLayer(options: {
 }): RoadLayer {
   const { scene, meta, displayReferred, flat, invalidate } = options;
   let dpr = options.dpr;
-  const box = flat ? undefined : ROAD_BOX_HEIGHT;
+  const box = flat ? undefined : ROAD_BOX;
   const passes = PASS_ORDER.map((pass, i) => ({
     style: PASSES[pass],
     ribbon: createRibbonPass({
@@ -135,9 +147,16 @@ export function createRoadLayer(options: {
       dpr,
       minWidthCss: PASSES[pass].minWidthCss,
       depthTest: !flat,
-      depthBias: ROAD_DEPTH_BIAS,
+      // Higher in the stack, nearer: where roads lie at one height the higher one wins by depth.
+      depthBias: {
+        meters: ROAD_DEPTH_BIAS.meters + (PASS_ORDER.length - 1 - i) * ROAD_DEPTH_RANK_STEP.meters,
+        perMeter:
+          ROAD_DEPTH_BIAS.perMeter + (PASS_ORDER.length - 1 - i) * ROAD_DEPTH_RANK_STEP.perMeter,
+      },
+      depthPrepass: flat ? undefined : { renderOrder: ROAD_DEPTH_PREPASS_RENDER_ORDER },
       box,
-      stencilBit: i,
+      // One mark for every pass: drawn top first, a lower pass skips what a higher one covered.
+      stencilBit: 0,
     }),
   }));
   const group = new THREE.Group();
@@ -148,21 +167,19 @@ export function createRoadLayer(options: {
   let shown: string[] = [];
   let widestHalfM = 0;
   const widestMinCss = Math.max(...passes.map(({ style }) => style.minWidthCss));
-  const topLift = 1 + (box ?? 0);
+  // The slab's reference road is no wider than the widest drawn one, so its top lifts by no more.
+  const topLift = 1 + (box?.height ?? 0);
 
   function linesOf(style: PassStyle, roads: Road[]): Polyline[] {
-    const base = style.color(displayReferred);
+    const color = style.color(displayReferred);
     return roads
       .filter((road) => style.kinds.includes(road.kind))
-      .map((road) => {
-        const tint = UNPAVED_TINT[road.kind];
-        return {
-          points: toWorld(road.points),
-          color: tint ? roadColor(tint, ROAD_OPACITY.road, displayReferred) : base,
-          width: road.width / CM_PER_M,
-          closed: road.closed,
-        };
-      });
+      .map((road) => ({
+        points: toWorld(road.points),
+        color,
+        width: road.width / CM_PER_M,
+        closed: road.closed,
+      }));
   }
 
   function toWorld(points: number[]): Float32Array {
@@ -181,10 +198,9 @@ export function createRoadLayer(options: {
 
   function clearMeshes(): void {
     for (const list of meshes.values()) {
-      for (const mesh of list) {
-        group.remove(mesh);
-        mesh.geometry.dispose();
-      }
+      for (const mesh of list) group.remove(mesh);
+      // A mesh and its depth twin share one geometry.
+      for (const geometry of new Set(list.map((mesh) => mesh.geometry))) geometry.dispose();
     }
     meshes.clear();
     shown = [];
@@ -194,7 +210,7 @@ export function createRoadLayer(options: {
     let list = meshes.get(key);
     const cell = lod?.cells.get(key);
     if (!list && cell) {
-      list = passes.flatMap(({ ribbon }, p) => ribbon.createMesh(cell.passes[p]) ?? []);
+      list = passes.flatMap(({ ribbon }, p) => ribbon.createMesh(cell.passes[p]));
       for (const mesh of list) {
         mesh.visible = false;
         group.add(mesh);

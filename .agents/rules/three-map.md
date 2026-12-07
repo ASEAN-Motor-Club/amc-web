@@ -300,19 +300,33 @@ in-game map draws them. `#lib/data/road.ts` fetches the file once (`?url`, never
   Edges are anti-aliased by the renderer's MSAA, not an SDF
   fringe. Do not go back to screen-facing capsules: under perspective they bead and their edges
   bite into rising ground.
-- One `createRibbonPass` (one material) per pass (unpaved < paved < track; tracks are one violet
-  band, no casing): a lower pass never paints over a higher one at a junction. Translucent (`ROAD_OPACITY`) without double-blending: a pass
-  colours a pixel only where its stencil mark bit (`0x10 << stencilBit`) is unset, and sets it, so
-  joins, crossings and hairpin folds blend once. The renderer is created with `stencil: true`.
+- One `createRibbonPass` (one material, one colour) per family, top of the stack first: track >
+  paved (grey) > gravel > dirt (yellow) > mud/off-road (amber); tracks are one violet band, no
+  casing. Translucent (`ROAD_OPACITY`) yet every pixel shows one road only: all passes share one
+  stencil mark (`0x10`) and draw top first (`renderOrder`), each colouring a pixel only where the
+  mark is unset and setting it, so a lower road never shows through a higher one at a junction and
+  crossings and hairpin folds blend once. Do not go back to a mark per pass drawn bottom-up: the
+  higher translucent road then lets the lower one show through. The renderer is created with
+  `stencil: true`.
+- 3D adds a **depth prepass** (`WorldLinesOptions.depthPrepass`, `ROAD_DEPTH_PREPASS_RENDER_ORDER`):
+  each road mesh has a depth-only twin sharing its geometry and vertex stage, drawn before every
+  pass's colour, so each pass colours only where its own surface is the nearest road surface. Roads
+  then hide each other by depth (a dirt road in front of an asphalt wall shows its whole slab), and
+  the stencil only settles exact ties. Where roads lie at one height (junction tops) the higher pass
+  wins by a larger depth pull, `ROAD_DEPTH_RANK_STEP` per rank. Without it, top-first colour order
+  alone let a farther, higher road's wall claim pixels a nearer road should cover. Overlays drawn
+  later that depth-test (polygon outlines, drapes) now meet road tops too; their pulls are larger.
 - 3D: the ribbon sits at the spline heights (+`ROAD_GROUND_OFFSET_M`), depth-tested, pulled toward
   the camera by `ROAD_DEPTH_BIAS` (constant + share of the distance). On its own it vanishes
   wherever the rendered terrain rises over the spline, so each road is a **box**: the ribbon, a top
-  face `ROAD_BOX_HEIGHT` of the drawn half-width above it, and walls between them along both edges,
+  face `ROAD_BOX.height` of a reference road's drawn half-width above it, and walls between them along both edges,
   the outer arc of every bend and the road's own square ends (`boxEdges`; attribute `level`: 0
   ribbon, 1 top). One flat colour and the stencil mark make it read as one solid, so faces inside
   the box cost nothing visible and there are no layers to show at the ends. Runs cut by the LOD
-  grid carry `Polyline.ends` so cuts get no end wall. The lift follows the drawn width, which grows
-  with distance once clamped, like LOD error. Do not go back to stacked shells (copies of the
+  grid carry `Polyline.ends` so cuts get no end wall. The lift follows the drawn width of one
+  reference road (`ROAD_BOX`: 3.5 m half-width, the paved hairline far away), which grows with
+  distance once clamped, like LOD error. Every road shares it, so tops meet flush at junctions; do
+  not size it by each road's own width - a narrow road then runs into the wall of a wider, taller one. Do not go back to stacked shells (copies of the
   ribbon): more triangles, and the stack shows at ends and on side slopes. Do not go back to
   painting the road onto the ground through a drape volume: the painted ground and the ribbon at
   spline height do not line up on slopes, and the edge steps and smears. Keep the box low (0.6
