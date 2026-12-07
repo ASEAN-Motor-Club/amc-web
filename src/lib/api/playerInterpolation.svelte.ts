@@ -12,10 +12,18 @@ import type { QueryParam } from './_api.ts';
 import type { StreamResult } from './_stream.svelte.ts';
 
 /**
- * Smooth player rendering: the newest received snapshot is always the playing
- * segment's end — one snapshot of render delay. Segment durations come from the
- * protobuf `timestampMs` deltas; positions lerp on a rAF clock with alpha uncapped
- * past 1, so a late next snapshot extrapolates along the segment instead of freezing.
+ * Smooth player rendering: positions play back on a render clock that trails the
+ * newest received snapshot by a fixed margin, interpolating between the two snapshots
+ * that bracket the render time.
+ *
+ * The clock advances with the rAF wall clock and is eased toward
+ * `newest.timestampMs - delay` by a first-order correction, so the playback rate
+ * self-tunes to the stream's real cadence. A snapshot only ever EXTENDS the buffer,
+ * and a handover never moves the clock, so a segment can never be truncated.
+ * (Chaining the clock by snapshot deltas instead snapped the marker forward by the
+ * un-played remainder of the segment once per snapshot, whenever the arrival cadence
+ * and the `timestampMs` deltas disagreed.)
+ *
  * Everything else (roster, vehicle, hidden flag) is the newer snapshot's value.
  */
 
@@ -29,36 +37,62 @@ interface Frame {
 const MAX_INTERPOLATED_SPEED_KMH = 300;
 /** Game coordinates are Unreal centimeters. */
 const CM_PER_M = 100;
+/** Snapshot interval assumed until two timestamps have been seen. */
+const DEFAULT_INTERVAL_MS = 1000;
+/** Render this many snapshot intervals behind the newest frame: enough buffer that a
+ * snapshot arriving a little late never starves the clock, plus headroom over the
+ * interval itself. Costs exactly this much render delay. */
+const DELAY_FACTOR = 1.2;
+/** Smoothing for the observed snapshot interval: a sampler stall must not move the
+ * delay much, or the render delay itself would breathe. */
+const INTERVAL_SMOOTHING = 0.2;
+/** Lag the clock's rate controller tries to close per second: a 1s lag asks for 2x
+ * speed, 0.5s for 1.5x, and the result is smoothed by `RATE_TAU_MS` so drift shows up
+ * as a change of playback rate instead of a step. */
+const CLOCK_TAU_MS = 1000;
+/** Smoothing for the playback rate itself - the clock never jumps. */
+const RATE_TAU_MS = 500;
+/** Playback rate bounds: catch up / fall back without ever looking like a teleport. */
+const MIN_RATE = 0.8;
+const MAX_RATE = 1.25;
+/** A wall-clock gap this long is a stopped clock (backgrounded tab, rAF paused), not
+ * playback: re-anchor instead of easing forward through it. */
+const MAX_FRAME_GAP_MS = 1000;
+/** Frames buffered; the delay needs two, the rest absorb bursts and reordering. */
+const MAX_BUFFERED_FRAMES = 8;
 
 export interface PlayerInterpolator {
   /** Feeds one decoded snapshot; duplicates and reordered frames are dropped. */
   push: (msg: PlayerPositions) => void;
-  /** Drops buffered frames (stream disabled or reset). */
+  /** Drops buffered frames and the render clock (stream disabled or reset). */
   reset: () => void;
   /**
    * Advances the render clock to `nowMs` (a rAF timestamp) and returns the interpolated
-   * snapshot. Returns the same object while frames and alpha are unchanged (e.g. the
-   * alpha-0 hold after an early handover), so consumers can skip no-op frames.
+   * snapshot. Returns the same object while the render clock is unchanged, so consumers
+   * can skip no-op frames.
    */
   tick: (nowMs: number) => PlayerPositions | undefined;
 }
 
 export const createPlayerInterpolator = (): PlayerInterpolator => {
-  /**
-   * Playing window: [segmentStart, segmentEnd] where segmentEnd is always the newest
-   * received frame — one snapshot of render delay. A fresh frame slides the window on
-   * push; tick never mutates it. While the next snapshot is late the uncapped alpha
-   * extrapolates past the segment end instead of stalling.
-   */
+  /** Ascending snapshot buffer; the newest frame is always the last entry. */
   let frames: Frame[] = [];
-  /**
-   * rAF-clock time at which the playing segment started (alpha 0). Anchored when the
-   * segment's second endpoint arrives; a push slide chains it by the played portion
-   * of the old segment, keeping the rendered timestamp continuous.
-   * rAF timestamps share the performance.now() origin.
-   */
-  let anchor = 0;
-  let lastEmit: { frames: Frame[]; alpha: number; out: PlayerPositions } | undefined;
+  /** Smoothed snapshot interval, in ms of data time. */
+  let interval = 0;
+  /** Data timestamp currently being rendered. `undefined` until the first tick. */
+  let renderT: number | undefined;
+  /** Playback rate of the render clock, in data-ms per wall-ms. */
+  let rate = 1;
+  /** Smoothed distance between the render clock and its target. The target steps by a
+   * whole snapshot interval once per arrival, so the raw gap sawtooths; steering on the
+   * smoothed gap keeps the rate steady instead of pulsing with every push. */
+  let lag = 0;
+  /** rAF timestamp of the previous tick, for the wall-clock delta. */
+  let lastTick: number | undefined;
+  let lastEmit: { renderT: number; out: PlayerPositions } | undefined;
+
+  /** Render delay: the buffer a late snapshot needs, in data time. */
+  const delay = () => Math.max(interval === 0 ? DEFAULT_INTERVAL_MS : interval, 1) * DELAY_FACTOR;
 
   const interpolate = (a: Frame, b: Frame, alpha: number): PlayerPositions => {
     if (a === b) {
@@ -93,6 +127,16 @@ export const createPlayerInterpolator = (): PlayerInterpolator => {
     });
   };
 
+  const restart = () => {
+    frames = [];
+    interval = 0;
+    renderT = undefined;
+    rate = 1;
+    lag = 0;
+    lastTick = undefined;
+    lastEmit = undefined;
+  };
+
   return {
     push(msg) {
       const t = Number(msg.timestampMs);
@@ -100,49 +144,56 @@ export const createPlayerInterpolator = (): PlayerInterpolator => {
       if (!Number.isFinite(t) || t <= 0) return;
       const newest = frames.at(-1);
       if (newest && t <= newest.t) {
-        // A backward clock (server restart) would otherwise freeze the buffer forever.
+        // A duplicate or reordered frame adds nothing to the timeline.
         if (t >= frames[0].t) return;
-        frames = [];
+        // A backward clock (server restart) would otherwise freeze the buffer forever.
+        restart();
       }
-      if (frames.length < 2) {
-        frames.push({ t, players: msg.players });
-        // A second endpoint starts the segment: anchor alpha 0 at the wall clock.
-        if (frames.length === 2) anchor = performance.now();
-        return;
+      if (frames.length > 0) {
+        const delta = t - frames[frames.length - 1].t;
+        interval = interval === 0 ? delta : interval + (delta - interval) * INTERVAL_SMOOTHING;
       }
-      // Newer snapshot: slide the window on arrival. The anchor chains by the old
-      // segment's timestamp delta, so the rendered timeline continues from wherever
-      // it currently plays: a late frame hands over from the extrapolated position
-      // (uncapped alpha), an early one holds the new segment start until the wall
-      // clock reaches it. The floor keeps the timeline from outrunning the data
-      // after an extreme stall, snapping the render up to the newest snapshot.
-      anchor = Math.max(
-        anchor + (frames[1].t - frames[0].t),
-        performance.now() - (t - frames[1].t),
-      );
-      frames = [frames[1], { t, players: msg.players }];
+      frames.push({ t, players: msg.players });
+      if (frames.length > MAX_BUFFERED_FRAMES) frames.shift();
     },
 
-    reset() {
-      frames = [];
-    },
+    reset: restart,
 
     tick(nowMs) {
       if (frames.length === 0) return undefined;
-      const start = frames[0];
-      // Warmup (one frame) passes the snapshot through unchanged; two frames lerp.
-      const end = frames.length > 1 ? frames[1] : start;
-      const segDelta = end.t - start.t;
-      // Uncapped above 1: while the next snapshot is late, the motion extrapolates
-      // along the segment instead of freezing. Clamped at 0 so an early handover
-      // holds the segment start instead of rendering before any data.
-      const alpha = segDelta > 0 ? Math.max((nowMs - anchor) / segDelta, 0) : 1;
+      const newest = frames[frames.length - 1];
+      const target = newest.t - delay();
+      const dt = lastTick === undefined ? 0 : nowMs - lastTick;
+      lastTick = nowMs;
 
-      if (lastEmit?.frames === frames && lastEmit.alpha === alpha) {
-        return lastEmit.out;
+      if (renderT === undefined || dt > MAX_FRAME_GAP_MS) {
+        // First tick, or the clock stopped: start where the data says.
+        renderT = target;
+        rate = 1;
+      } else if (dt > 0) {
+        renderT += dt * rate;
+        // The clock tracks the wall clock at `rate`, and the rate is steered by the lag,
+        // so drift is paid back as a change of playback speed, never as a step. A rate
+        // (rather than a position) correction leaves no steady-state lag behind.
+        lag += (target - renderT - lag) * (1 - Math.exp(-dt / CLOCK_TAU_MS));
+        const wanted = Math.min(Math.max(1 + lag / CLOCK_TAU_MS, MIN_RATE), MAX_RATE);
+        rate += (wanted - rate) * (1 - Math.exp(-dt / RATE_TAU_MS));
       }
+      // Never render outside the buffered data: hold the oldest frame while the buffer
+      // is starved, hold the newest while the next snapshot is late.
+      renderT = Math.min(Math.max(renderT, frames[0].t), newest.t);
+
+      if (lastEmit?.renderT === renderT) return lastEmit.out;
+
+      let i = 0;
+      while (i + 1 < frames.length && frames[i + 1].t <= renderT) i++;
+      const start = frames[i];
+      const end = frames[i + 1] ?? start;
+      const span = end.t - start.t;
+      const alpha = span > 0 ? Math.min(Math.max((renderT - start.t) / span, 0), 1) : 1;
+
       const out = interpolate(start, end, alpha);
-      lastEmit = { frames, alpha, out };
+      lastEmit = { renderT, out };
       return out;
     },
   };
