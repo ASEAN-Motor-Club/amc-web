@@ -250,6 +250,42 @@ export const ROAD_LOD_LEVELS = [
 /** How far a simplified road may stray on screen, CSS px: a level is used once its tolerance
  * covers no more than this at the cell. */
 export const ROAD_LOD_TOLERANCE_PX = 0.5;
+/**
+ * Which road renderer draws the network: `sdf` (`sdfRoads.ts`, no geometry - the fragment stage
+ * finds the road from the segments) or `mesh` (`roads.ts` + `worldLines.ts`, ribbons and slabs).
+ * `?roads=mesh` / `?roads=sdf` on the page URL overrides it, to compare the two.
+ */
+export const ROAD_RENDERER: 'sdf' | 'mesh' = 'sdf';
+/**
+ * The SDF road pass (`sdfRoadData.ts`, `sdfRoads.ts`). `levels`: coarse to fine, each the network
+ * simplified to `toleranceM`, with a grid whose cells are `cellReaches` times the level's reach
+ * (no smaller than `minCellSizeM`) - a pixel picks the coarsest level within
+ * `ROAD_LOD_TOLERANCE_PX` and tests the one cell under it. `maxMetersPerPx`: the coarsest pixel
+ * the hairline is sized for (about the whole map at 2D zoom 0); farther out it thins. `maxCellsPerRay`:
+ * the 3D ray walks at most this many grid cells back from the terrain toward the camera.
+ * `maxFootprintStretch`: 3D, the most a pixel's ground footprint stretches along the view at grazing
+ * angles (1 / sin elevation) for the hairline and anti-aliasing; more smears roads near the horizon.
+ * `tieMeters` + `tiePerMeter` x distance: hits of one pass this close are one surface (coverage merges).
+ */
+export const ROAD_SDF = {
+  levels: [
+    { toleranceM: 32 },
+    { toleranceM: 16 },
+    { toleranceM: 8 },
+    { toleranceM: 4 },
+    { toleranceM: 2 },
+    { toleranceM: 1 },
+    { toleranceM: 0 },
+  ],
+  maxMetersPerPx: 172,
+  cellReaches: 4,
+  minCellSizeM: 24,
+  blockCells: 8,
+  maxCellsPerRay: 48,
+  maxFootprintStretch: 6,
+  tieMeters: 0.25,
+  tiePerMeter: 0.0005,
+} as const;
 
 // ---- vector overlays (ports of OL's area-bound, shortcut-zone and delivery-line layers) ----
 

@@ -9,6 +9,7 @@
   import type { Vector2 } from '#lib/types/index.ts';
   import { reProjectVec2 } from '#lib/utils/mapProjection.ts';
   import type { MapViewState } from '#lib/ui/ThreeMap/view.ts';
+  import { loadRoads, type Road } from '#lib/data/road.ts';
   import { createParityMock, PARITY_ANCHOR_INDEX } from './mockData.ts';
 
   // Dev-only harness for the map renderer (browser scripts in .agents/skills/visual-diff drive it).
@@ -16,7 +17,8 @@
   // px-space centre, z = zoom; on/off = comma lists of mapState keys; drop=pins; line = delivery
   // point index to preview lines for; sel / selplayer = index to select; drift=1 streams the
   // players east; pick = game "x,y" pointer (or `anchor`); pickmode=1 arms the picker;
-  // chrome=0 hides the buttons; seed = mock data seed.
+  // chrome=0 hides the buttons; seed = mock data seed; roads=sdf|mesh loads the road network and
+  // picks its renderer (roads.ts reads the same parameter).
   const params = $derived(page.url.searchParams);
   const view = $derived(params.get('r') === 'three' ? 'perspective' : 'ortho');
   const initialView: MapViewState | undefined = $derived.by(() => {
@@ -107,6 +109,11 @@
   });
   const chrome = $derived(params.get('chrome') !== '0');
   // Probe hook for browser scripts: where the three.js map is looking right now.
+  let roadData = $state.raw<Road[]>([]);
+  $effect(() => {
+    if (!params.has('roads')) return;
+    void loadRoads().then((roads) => (roadData = roads));
+  });
   let threeMap = $state<ThreeMapWrapper | undefined>();
   $effect(() => {
     (window as unknown as { __mapHarness?: unknown }).__mapHarness = {
@@ -140,6 +147,7 @@
       {pinsData}
       {playerData}
       {deliveryLineData}
+      {roadData}
       {selection}
       {pickPoint}
       pickMode={params.get('pickmode') === '1'}

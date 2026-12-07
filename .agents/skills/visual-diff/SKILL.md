@@ -58,7 +58,8 @@ node $SKILL/scripts/golden.mjs compare <scratch>/main <scratch>/branch --out <sc
   software GL like a GPU-less CI runner). `compare` tolerates 1 px of anti-alias drift and reports the share of
   changed pixels per scene (red in the `*-diff.png`).
 - Harness query: `r=ortho|three`, `at=<delivery index>` or `x,y` (px space), `z` (zoom), `on=`/`off=` mapState keys,
-  `line=<index>`, `sel=<index>`, `selplayer=<index>`, `drift=1`, `pick=x,y|anchor&pickmode=1`, `chrome=0`, `seed=`.
+  `line=<index>`, `sel=<index>`, `selplayer=<index>`, `drift=1`, `pick=x,y|anchor&pickmode=1`, `chrome=0`, `seed=`,
+  `roads=sdf|mesh` (loads the road network and picks its renderer).
   `window.__mapHarness.getViewState()` reports where the map looks, for interaction probes.
 - `scripts/perf.mjs` measures the same harness: GPU frames while idle (rAF intervals with GL draw calls), pan/zoom
   frame intervals, JS heap. `scripts/bundle.mjs <buildDir>` reports per-route JS/CSS bytes and first-contentful-paint
