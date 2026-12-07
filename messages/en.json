@@ -170,7 +170,8 @@
     "amc_cup": "AMC Cup",
     "details": "Details",
     "join_discord": "JOIN OUR DISCORD",
-    "pak_conflict": "Mod Conflict"
+    "pak_conflict": "Mod Conflict",
+    "mods": "Mods"
   },
   "pak": {
     "conflict": {
@@ -565,5 +566,21 @@
       "title": "Cannot load house",
       "desc": "Failed to load this house. The house viewer server may be offline."
     }
+  },
+  "mods": {
+    "head": "Client Mods | {siteName}",
+    "title": "Client Mods",
+    "eyebrow": "Motor Town {version}",
+    "intro": "Everything the {server} server runs on the client side, and where to get it. Mods are optional — you can join without them — but you will not see or use the parts they add.",
+    "meta_description": "Download the client mods used by the ASEAN Motor Club Motor Town server.",
+    "install_title": "Installation",
+    "install_1": "Close Motor Town.",
+    "install_2": "Put the .pak files in",
+    "install_2_suffix": "inside your game folder.",
+    "install_3": "Launch the game, open Mods [Review] in the main menu, enable everything you installed, then restart when the game asks.",
+    "install_note": "Use only the versions listed here. A pak built for a different game version can crash your client.",
+    "nexus": "Nexus Mods",
+    "required": "Required",
+    "updated": "Updated {date}"
   }
 }

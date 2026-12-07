@@ -1,0 +1,154 @@
+{
+  "$schema": "./client-mods.schema.json",
+  "gameVersion": "0.7.20",
+  "server": "ASEAN Motor Club",
+  "installPath": "MotorTown/Content/Paks",
+  "updated": "2026-12-07",
+  "groups": [
+    {
+      "id": "framework",
+      "title": "Framework",
+      "note": "Install this first. Every mod below depends on it.",
+      "mods": [
+        {
+          "id": "data-table-framework",
+          "name": "Data Table Framework",
+          "author": "qxZap",
+          "required": true,
+          "description": "One shared copy of the game's parts, vehicles, cargo and item tables, so every mod on this page adds its rows instead of overwriting another mod's. Without it, installing two of these mods makes rows disappear.",
+          "links": [
+            {
+              "label": "Nexus Mods",
+              "kind": "nexus",
+              "url": "https://www.nexusmods.com/motortownbehindthewheel/mods/208"
+            }
+          ],
+          "files": ["AAAA_DataTableFramework_99_P.pak"]
+        }
+      ]
+    },
+    {
+      "id": "vehicle-mods",
+      "title": "Vehicle & attachment mods",
+      "note": "Optional, but the server runs all of them — without them the parts and vehicles are invisible to you.",
+      "mods": [
+        {
+          "id": "detail-works",
+          "name": "Maja's Detail Works",
+          "author": "Majataka",
+          "description": "Over 150 custom attachments — light bars, bull bars, reefer modules, police equipment, roof racks, horns, flags — bought at Car Supply Shop vendors.",
+          "links": [
+            {
+              "label": "Nexus Mods",
+              "kind": "nexus",
+              "url": "https://www.nexusmods.com/motortownbehindthewheel/mods/34"
+            }
+          ],
+          "note": "Take the main file (MajasDetailWorksV4-7.20_P.pak). The optional \"DEDI SERVER ONLY\" file is what our server runs; do not install it on your client."
+        },
+        {
+          "id": "trailer-works",
+          "name": "Maja's Trailer Works",
+          "author": "Majataka",
+          "description": "Rear hitches on trailers and medium trucks, winches on semis, and a settable trailer-length limit. Our server raises the cap to 200 m, so road trains are allowed.",
+          "links": [
+            {
+              "label": "Nexus Mods",
+              "kind": "nexus",
+              "url": "https://www.nexusmods.com/motortownbehindthewheel/mods/13"
+            }
+          ],
+          "note": "Use V8.1 (the 7.20 build). Older versions crash on 7.20 and the server runs 8.1."
+        },
+        {
+          "id": "slide-industries",
+          "name": "Slide Industries Attachments",
+          "author": "Slideincider",
+          "description": "Tow beds, a Twin Line wrecker, truck crane, quick-swap bed, utility and service bodies, car hauler, winches, outriggers, floor pieces and dashboard gauges. Sold at the Flower Shop and the Cafe.",
+          "links": [
+            {
+              "label": "Nexus Mods",
+              "kind": "nexus",
+              "url": "https://www.nexusmods.com/motortownbehindthewheel/mods/196"
+            }
+          ]
+        },
+        {
+          "id": "proxytech-repair-kit",
+          "name": "ProxyTech Repair Kit",
+          "author": "Proxy",
+          "description": "A $10,000 repair kit from the convenience store that brings your engine and radiator back to yellow — just enough to limp home instead of calling a tow.",
+          "links": [
+            {
+              "label": "Nexus Mods",
+              "kind": "nexus",
+              "url": "https://www.nexusmods.com/motortownbehindthewheel/mods/221"
+            }
+          ]
+        },
+        {
+          "id": "overseas-imports",
+          "name": "Overseas Imports",
+          "author": "Cathe0n",
+          "description": "Eleven imported cars — RX-7 FD3S, NSX NA1, S2000, Civic EG6, Integra DC5 Type R, Evo V, Celica SS-I, MR-S, City Turbo II, Civic Si and a 1967 Beetle — hidden around the island. On our server they are also sold at the Overseas Imports dealership.",
+          "links": [
+            {
+              "label": "Nexus Mods",
+              "kind": "nexus",
+              "url": "https://www.nexusmods.com/motortownbehindthewheel/mods/247"
+            }
+          ],
+          "note": "The download contains two paks (Overseas_Import_cars.pak and zzzzzOverseas_Import_Compat__P.pak). Install both."
+        }
+      ]
+    },
+    {
+      "id": "amc-content",
+      "title": "AMC content",
+      "note": "Our own content, hosted here. These are the exact builds the server is running.",
+      "mods": [
+        {
+          "id": "amc-composites",
+          "name": "AMC Composites (shared tables)",
+          "author": "ASEAN Motor Club",
+          "required": true,
+          "description": "The table hub that registers the AMC industry, pyramid and missile rows on top of the Data Table Framework. Required for any of the AMC content below to show up.",
+          "links": [
+            {
+              "label": "zzzz_AMC_Composites_v0.1.0_0.7.20_999_P.pak",
+              "kind": "release",
+              "url": "https://www.aseanmotorclub.com/releases/mods/zzzz_AMC_Composites_v0.1.0_0.7.20_999_P.pak",
+              "size": "0.6 MB"
+            }
+          ]
+        },
+        {
+          "id": "amc-missiles",
+          "name": "AMC Missiles",
+          "author": "ASEAN Motor Club",
+          "description": "Three constructible plants (Launch Complex, Missile Assembly, Uranium Enrichment) and the uranium ore → enriched uranium → missile cargo chain, with paid build stages and freight to move.",
+          "links": [
+            {
+              "label": "zzz_AMC_Missile_v0.1.6_0.7.20_CLIENT_P.pak",
+              "kind": "release",
+              "url": "https://www.aseanmotorclub.com/releases/mods/zzz_AMC_Missile_v0.1.6_0.7.20_CLIENT_P.pak",
+              "size": "11.9 MB"
+            },
+            {
+              "label": "zzz_AMC_MissileCargo_v0.1.6_0.7.20_P.pak",
+              "kind": "release",
+              "url": "https://www.aseanmotorclub.com/releases/mods/zzz_AMC_MissileCargo_v0.1.6_0.7.20_P.pak",
+              "size": "1.9 MB"
+            },
+            {
+              "label": "Missile manual",
+              "kind": "doc",
+              "url": "https://www.aseanmotorclub.com/releases/mods/missiles.html"
+            }
+          ],
+          "note": "Install both paks, plus AMC Composites above."
+        }
+      ]
+    }
+  ]
+}
