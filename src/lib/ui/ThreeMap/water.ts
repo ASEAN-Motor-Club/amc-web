@@ -1,4 +1,3 @@
-import * as THREE from 'three';
 import {
   cameraViewMatrix,
   clamp,
@@ -14,16 +13,12 @@ import {
   pow,
   smoothstep,
   sRGBTransferOETF,
-  uniform,
   vec3,
   vec4,
 } from 'three/tsl';
 import type { Node } from 'three/webgpu';
 import {
   WATER_FRESNEL_F0,
-  WATER_GLINT_COLOR,
-  WATER_GLINT_SHININESS,
-  WATER_GLINT_STRENGTH,
   WATER_LAKE_PAINTS,
   WATER_LAKE_TOLERANCE,
   WATER_OCEAN_COLOR,
@@ -32,17 +27,17 @@ import {
   WATER_OCEAN_TOLERANCE,
   WATER_SKY_COLOR,
   WATER_SKY_STRENGTH,
+  TERRAIN_ROUGHNESS,
+  WATER_ROUGHNESS,
 } from './constants.ts';
 
 /** The terrain material's node slots that turn water texels into a flat, reflective surface. */
 export interface WaterNodes {
   colorNode: Node<'vec4'>;
+  roughnessNode: Node<'float'>;
   normalNode: Node<'vec3'>;
   emissiveNode: Node<'vec3'>;
 }
-
-/** World-space direction toward the sun, for the glint: the scene sets it from its sun light. */
-export const waterSunDirection = uniform(new THREE.Vector3(0, 1, 0));
 
 type Rgb = readonly [number, number, number];
 
@@ -82,25 +77,21 @@ function buildWaterNodes(): WaterNodes {
 
   // Everything in view space, off a flat surface whatever the terrain mesh does.
   const up = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz.normalize();
-  const toSun = cameraViewMatrix.mul(vec4(waterSunDirection, 0)).xyz.normalize();
   const toEye = positionViewDirection;
   // Schlick fresnel: the sky's reflection, faint from above and strong toward the horizon.
   const facing = max(dot(up, toEye), 0);
   const fresnel = mix(float(WATER_FRESNEL_F0), float(1), pow(float(1).sub(facing), 5));
   const sky = color(WATER_SKY_COLOR).mul(fresnel.mul(WATER_SKY_STRENGTH));
-  // Blinn-Phong sun glint, bounded (unlike the standard specular at low roughness).
-  const halfway = toSun.add(toEye).normalize();
-  const glint = color(WATER_GLINT_COLOR).mul(
-    pow(max(dot(up, halfway), 0), WATER_GLINT_SHININESS).mul(WATER_GLINT_STRENGTH),
-  );
 
   return {
     colorNode: vec4(
       mix(sample.rgb, color(WATER_OCEAN_TINT), ocean.mul(WATER_OCEAN_TINT_STRENGTH)),
       1,
     ),
+    // The sun glint: the standard specular off the flat surface at a low roughness.
+    roughnessNode: mix(float(TERRAIN_ROUGHNESS), float(WATER_ROUGHNESS), water),
     normalNode: mix(normalView, up, water).normalize(),
-    emissiveNode: sky.add(glint).mul(water),
+    emissiveNode: sky.mul(water),
   };
 }
 
@@ -108,8 +99,8 @@ let shared: WaterNodes | undefined;
 
 /**
  * Bakes water into the terrain from each patch's own colour texture (the material's `map`):
- * texels painted in the ocean or a lake colour are lit as a flat surface and get a fresnel sky
- * sheen and a sun glint, and the ocean is tinted like the translucent layer it replaces.
+ * texels painted in the ocean or a lake colour are lit as a flat, glossy surface (a sun glint)
+ * with a fresnel sky sheen, and the ocean is tinted like the translucent layer it replaces.
  * Everything else is untouched. Shared by every terrain material.
  */
 export function waterNodes(): WaterNodes {

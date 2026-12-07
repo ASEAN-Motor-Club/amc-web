@@ -158,9 +158,8 @@ from the camera's height above the highest terrain and the distance to the farth
 material bakes water from its own colour texture (`water.ts`): texels near the ocean or a lake colour
 (`WATER_*` in `constants.ts`, the stored sRGB bytes; inland water has several paints, and lakes shade bluer toward their deep
 middle, so a lake paint is a colour line, not a point) are lit as a flat
-surface, with a fresnel sky sheen and a Blinn-Phong sun glint in the emissive slot (`waterSunDirection`,
-set by the scene). Keep the glint there: the standard specular at a low roughness clips into a white
-blob. One shared node graph reads each material's `map` (`materialReference`): the renderer caches a
+glossy surface: the sun glint is the standard specular at `WATER_ROUGHNESS`, plus a fresnel sky sheen
+in the emissive slot. One shared node graph reads each material's `map` (`materialReference`): the renderer caches a
 material's build by node ids, so per-patch nodes rebuild the shader for every patch. The debug
 tile-level tint detaches those nodes. `renderer.setAnimationLoop` drives ticks, the node-material update
 pass, and awaits async backend init (WebGL2 fallback when WebGPU is missing); `dispose()`

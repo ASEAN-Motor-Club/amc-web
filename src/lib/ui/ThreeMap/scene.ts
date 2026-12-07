@@ -33,7 +33,6 @@ import { createRoadLayer, type SwitchableRoadLayer } from './roads.ts';
 import { makeDisplayColor, viewportScale, type ViewportScale } from './poi.ts';
 import { pxToWorldXZ, topDownDistance, type MapViewState } from './view.ts';
 import { getViewBufferSize, setViewRect } from './viewRect.ts';
-import { waterSunDirection } from './water.ts';
 
 export type MapViewKind = 'perspective' | 'ortho';
 
@@ -228,7 +227,6 @@ export function createThreeMapScene(
     );
     scene.add(sun);
     scene.add(sun.target);
-    waterSunDirection.value.copy(sun.position).normalize();
     // Opens looking straight down at the requested view (default: the whole map).
     const perspective = rig.camera as THREE.PerspectiveCamera;
     const startX = initialWorld?.[0] ?? 0;

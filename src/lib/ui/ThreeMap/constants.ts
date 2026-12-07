@@ -164,14 +164,8 @@ export const WATER_LAKE_PAINTS = [
   ],
 ] as const;
 export const WATER_LAKE_TOLERANCE = { inner: 0.02, outer: 0.05 } as const;
-/**
- * Water's sun glint, added on top of the matte lighting (the standard specular at a low roughness
- * peaks far past white and clips into a flat white blob): Blinn-Phong off the flat surface,
- * `pow(N·H, shininess)` x strength x the sun's colour (linear). Higher shininess = smaller glint.
- */
-export const WATER_GLINT_SHININESS = 600;
-export const WATER_GLINT_STRENGTH = 0.5;
-export const WATER_GLINT_COLOR = 0xfff3df;
+/** Water roughness: the sun glint is the standard specular at this roughness. */
+export const WATER_ROUGHNESS = 0.2;
 /** The ocean is tinted toward this colour by this much (the look of the old translucent ocean
  * layer over the stored navy); lakes keep their own colour. */
 export const WATER_OCEAN_TINT = 0x2f7fa8;
