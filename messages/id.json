@@ -348,7 +348,9 @@
       "debug_tile_level": "Level tile",
       "debug_tile_level_desc": "Warnai medan menurut zoom tile; lebih gelap = pengganti kasar (debug)",
       "debug_stats": "Statistik",
-      "debug_stats_desc": "Posisi dan rotasi kamera, jumlah segitiga (debug)"
+      "debug_stats_desc": "Posisi dan rotasi kamera, jumlah segitiga (debug)",
+      "debug_sdf_roads": "Jalan SDF",
+      "debug_sdf_roads_desc": "Gambar jalan dengan ray-march dari segmennya; mati memakai mesh (debug)"
     },
     "click_view_3d": "Klik kiri untuk melihat dalam 3D",
     "click_here_view_3d": "Sentuh di sini untuk melihat dalam 3D"

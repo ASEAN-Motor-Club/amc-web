@@ -250,6 +250,48 @@ export const ROAD_LOD_LEVELS = [
 /** How far a simplified road may stray on screen, CSS px: a level is used once its tolerance
  * covers no more than this at the cell. */
 export const ROAD_LOD_TOLERANCE_PX = 0.5;
+/**
+ * Which road renderer draws the network: `sdf` (`sdfRoads.ts`, no geometry - the fragment stage
+ * finds the road from the segments), `mesh` (`roads.ts` + `worldLines.ts`, ribbons and slabs), or
+ * `auto`: the mesh on phones and tablets, the SDF elsewhere. On an Android phone (WebGL2) the SDF
+ * pass cost 1.5-2.4x the mesh's GPU time in 2D and 1.6-3x in 3D, where its depth copy and
+ * fullscreen march dominate. `?roads=mesh` / `?roads=sdf` on the page URL overrides it.
+ */
+export const ROAD_RENDERER: 'sdf' | 'mesh' | 'auto' = 'auto';
+/**
+ * The SDF road pass (`sdfRoadData.ts`, `sdfRoads.ts`). `levels`: coarse to fine, each the network
+ * simplified to `toleranceM`, with a grid whose cells are `cellReaches` times the level's typical
+ * reach (no smaller than `minCellSizeM`) - a pixel picks the coarsest level within
+ * `ROAD_LOD_TOLERANCE_PX` and tests the segments the one cell under it lists. 2D uses `flat`'s
+ * finer cells: it never reads the dense cell table, so only the segment copies grow. 3D keeps
+ * coarser cells so its table (16 bytes a cell, empty ones included) stays a few MB.
+ * `maxMetersPerPx`: the coarsest pixel the hairline is sized for (about the whole map at 2D zoom
+ * 0); farther out it thins. `blockCells`: cells per side of a bounding block the 3D ray skips in
+ * one step. `maxCellsPerRay`: the most blocks and cells a 3D ray visits, front to back.
+ * `maxFootprintStretch`: 3D, the most a pixel's ground footprint stretches along the view at grazing
+ * angles (1 / sin elevation) for anti-aliasing; more smears roads near the horizon.
+ * `tieMeters` + `tiePerMeter` x distance: hits of one pass this close are one surface (coverage merges).
+ */
+export const ROAD_SDF = {
+  levels: [
+    { toleranceM: 32 },
+    { toleranceM: 16 },
+    { toleranceM: 8 },
+    { toleranceM: 4 },
+    { toleranceM: 2 },
+    { toleranceM: 1 },
+    { toleranceM: 0 },
+  ],
+  maxMetersPerPx: 172,
+  cellReaches: 4,
+  minCellSizeM: 24,
+  flat: { cellReaches: 2, minCellSizeM: 8 },
+  blockCells: 8,
+  maxCellsPerRay: 48,
+  maxFootprintStretch: 6,
+  tieMeters: 0.25,
+  tiePerMeter: 0.0005,
+} as const;
 
 // ---- vector overlays (ports of OL's area-bound, shortcut-zone and delivery-line layers) ----
 

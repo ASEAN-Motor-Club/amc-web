@@ -25,6 +25,8 @@ import { makeColor, pxPerWorldUnit } from './poi.ts';
 import { rgba, type Rgba } from './polygonLayer.ts';
 import type { TilesMeta } from './three-map-types.ts';
 import { createRoadLod, type RoadLod } from './roadLod.ts';
+import { roadRenderer, type RoadRenderer } from './roadRenderer.ts';
+import { createSdfRoadLayer } from './sdfRoads.ts';
 import { createRibbonPass, type Polyline } from './worldLines.ts';
 
 export interface RoadLayer {
@@ -113,6 +115,96 @@ function roadColor(color: string, alpha: number, displayReferred: boolean): Rgba
 /** Draw order, top of the stack first: each pass only colours pixels no earlier one has. */
 const PASS_ORDER = [Pass.Track, Pass.Paved, Pass.Gravel, Pass.Dirt, Pass.Rough] as const;
 
+/** One pass's roads as world-space lines (flat: at y = 0, else lifted off the ground). */
+function passLines(
+  style: PassStyle,
+  roads: Road[],
+  meta: TilesMeta,
+  flat: boolean,
+  displayReferred: boolean,
+): Polyline[] {
+  const color = style.color(displayReferred);
+  return roads
+    .filter((road) => style.kinds.includes(road.kind))
+    .map((road) => ({
+      points: toWorld(road.points, meta, flat),
+      color,
+      width: road.width / CM_PER_M,
+      closed: road.closed,
+    }));
+}
+
+function toWorld(points: number[], meta: TilesMeta, flat: boolean): Float32Array {
+  const out = new Float32Array(points.length);
+  for (let i = 0; i < points.length; i += 3) {
+    const [x, y, z] = gameCoordToWorld({ x: points[i], y: points[i + 1], z: points[i + 2] }, meta);
+    out[i] = x;
+    out[i + 1] = flat ? 0 : y + ROAD_GROUND_OFFSET_M;
+    out[i + 2] = z;
+  }
+  return out;
+}
+
+interface RoadLayerOptions {
+  scene: THREE.Scene;
+  meta: TilesMeta;
+  dpr: number;
+  /** Buffer colours are sRGB-encoded numbers (the 2D scene) rather than linear light. */
+  displayReferred: boolean;
+  /** The flat 2D view: everything at y=0, no depth test. */
+  flat: boolean;
+  invalidate: () => void;
+  /** Which renderer draws the roads; default `ROAD_RENDERER` or `?roads=` (benchmarks pin it). */
+  renderer?: RoadRenderer;
+}
+
+/** The road layer, whichever renderer draws it, with a switch between the two (the debug toggle). */
+export interface SwitchableRoadLayer extends RoadLayer {
+  readonly renderer: RoadRenderer;
+  /** Rebuilds the layer with the other renderer, keeping its roads, visibility and DPR. */
+  setRenderer: (renderer: RoadRenderer) => void;
+}
+
+/**
+ * The road network over the map (`createRendererLayer`), drawn by the SDF pass or the mesh; the
+ * renderer can be swapped at run time, which rebuilds the layer from the last roads it was given.
+ */
+export function createRoadLayer(options: RoadLayerOptions): SwitchableRoadLayer {
+  let renderer = options.renderer ?? roadRenderer();
+  let dpr = options.dpr;
+  let visible = true;
+  let roads: Road[] | null = null;
+  let layer = createRendererLayer({ ...options, renderer });
+  return {
+    get renderer() {
+      return renderer;
+    },
+    setRenderer(next) {
+      if (next === renderer) return;
+      renderer = next;
+      layer.dispose();
+      layer = createRendererLayer({ ...options, dpr, renderer });
+      layer.setVisible(visible);
+      if (roads) layer.setRoads(roads);
+      options.invalidate();
+    },
+    setRoads(next) {
+      roads = next;
+      layer.setRoads(next);
+    },
+    setVisible(next) {
+      visible = next;
+      layer.setVisible(next);
+    },
+    setDpr(next) {
+      dpr = next;
+      layer.setDpr(next);
+    },
+    update: (camera, bufferHeight) => layer.update(camera, bufferHeight),
+    dispose: () => layer.dispose(),
+  };
+}
+
 /**
  * The road network over the map, drawn the way the game's own map does: every road a ribbon swept
  * along its spline at its real width, never thinner than a hairline (`worldLines.ts`). In 3D the
@@ -127,17 +219,24 @@ const PASS_ORDER = [Pass.Track, Pass.Paved, Pass.Gravel, Pass.Dirt, Pass.Rough] 
  * simplified no further than `ROAD_LOD_TOLERANCE_PX` on screen, one mesh per cell and pass built
  * the first time it is needed.
  */
-export function createRoadLayer(options: {
-  scene: THREE.Scene;
-  meta: TilesMeta;
-  dpr: number;
-  /** Buffer colours are sRGB-encoded numbers (the 2D scene) rather than linear light. */
-  displayReferred: boolean;
-  /** The flat 2D view: everything at y=0, no depth test. */
-  flat: boolean;
-  invalidate: () => void;
-}): RoadLayer {
+function createRendererLayer(options: RoadLayerOptions & { renderer: RoadRenderer }): RoadLayer {
   const { scene, meta, displayReferred, flat, invalidate } = options;
+  if (options.renderer === 'sdf') {
+    return createSdfRoadLayer({
+      scene,
+      dpr: options.dpr,
+      displayReferred,
+      flat,
+      invalidate,
+      styles: (d) =>
+        PASS_ORDER.map((pass) => ({
+          color: PASSES[pass].color(d),
+          minWidthCss: PASSES[pass].minWidthCss,
+        })),
+      lines: (roads) =>
+        PASS_ORDER.map((pass) => passLines(PASSES[pass], roads, meta, flat, displayReferred)),
+    });
+  }
   let dpr = options.dpr;
   const box = flat ? undefined : ROAD_BOX;
   const passes = PASS_ORDER.map((pass, i) => ({
@@ -170,32 +269,6 @@ export function createRoadLayer(options: {
   // The slab's reference road is no wider than the widest drawn one, so its top lifts by no more.
   const topLift = 1 + (box?.height ?? 0);
 
-  function linesOf(style: PassStyle, roads: Road[]): Polyline[] {
-    const color = style.color(displayReferred);
-    return roads
-      .filter((road) => style.kinds.includes(road.kind))
-      .map((road) => ({
-        points: toWorld(road.points),
-        color,
-        width: road.width / CM_PER_M,
-        closed: road.closed,
-      }));
-  }
-
-  function toWorld(points: number[]): Float32Array {
-    const out = new Float32Array(points.length);
-    for (let i = 0; i < points.length; i += 3) {
-      const [x, y, z] = gameCoordToWorld(
-        { x: points[i], y: points[i + 1], z: points[i + 2] },
-        meta,
-      );
-      out[i] = x;
-      out[i + 1] = flat ? 0 : y + ROAD_GROUND_OFFSET_M;
-      out[i + 2] = z;
-    }
-    return out;
-  }
-
   function clearMeshes(): void {
     for (const list of meshes.values()) {
       for (const mesh of list) group.remove(mesh);
@@ -227,7 +300,7 @@ export function createRoadLayer(options: {
   return {
     setRoads(roads) {
       clearMeshes();
-      const lines = passes.map(({ style }) => linesOf(style, roads));
+      const lines = passes.map(({ style }) => passLines(style, roads, meta, flat, displayReferred));
       widestHalfM = Math.max(0, ...lines.flat().map((line) => line.width / 2));
       lod = createRoadLod(lines, ROAD_LOD_LEVELS);
       invalidate();

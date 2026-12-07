@@ -355,7 +355,9 @@
       "debug_tile_level": "Tile level",
       "debug_tile_level_desc": "Colour terrain and outline tiles by zoom; darker/red edge = coarser stand-in (debug)",
       "debug_stats": "Stats",
-      "debug_stats_desc": "Camera position and rotation, triangle counts (debug)"
+      "debug_stats_desc": "Camera position and rotation, triangle counts (debug)",
+      "debug_sdf_roads": "SDF roads",
+      "debug_sdf_roads_desc": "Ray-march roads from their segments; off draws the mesh (debug)"
     },
     "click_view_3d": "Left click to view in 3D",
     "click_here_view_3d": "Touch here to view in 3D"

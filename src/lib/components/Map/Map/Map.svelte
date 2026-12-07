@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import Icon from '#lib/ui/Icon/Icon.svelte';
   import PoiPanel from './PoiPanel.svelte';
+  import { roadRenderer } from '#lib/ui/ThreeMap/roadRenderer.ts';
   import {
     PointType,
     PoiType,
@@ -93,6 +94,7 @@
     debugWireframe: false,
     debugTileLevel: false,
     debugStats: false,
+    debugSdfRoads: roadRenderer() === 'sdf',
     jobOnly: false,
     houseVacantOnly: false,
     houseSevereOnly: false,
@@ -322,6 +324,9 @@
         break;
       case PoiType.DebugStats:
         mapState.debugStats = !mapState.debugStats;
+        break;
+      case PoiType.DebugSdfRoads:
+        mapState.debugSdfRoads = !mapState.debugSdfRoads;
         break;
     }
   };

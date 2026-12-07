@@ -76,6 +76,9 @@ export interface MapState {
   debugTileLevel: boolean;
   /** Debug-only (dev builds): camera pose and triangle counts overlay */
   debugStats: boolean;
+  /** Debug-only (dev builds): draw roads with the SDF pass, else the mesh. Defaults to
+   * `roadRenderer()` - the mesh on phones and tablets. */
+  debugSdfRoads: boolean;
   jobOnly: boolean;
   houseVacantOnly: boolean;
   /** Houses whose depot is nearly out of stock - mutually exclusive with vacantOnly. */
@@ -108,4 +111,5 @@ export const enum PoiType {
   DebugWireframe,
   DebugTileLevel,
   DebugStats,
+  DebugSdfRoads,
 }

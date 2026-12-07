@@ -30,7 +30,7 @@ import { createAreaLabelLayer, type AreaLabelLayer } from './areaLabels.ts';
 import { createAreaBoundLayer, type AreaBoundLayer } from './areaBounds.ts';
 import { createDeliveryLineLayer, type DeliveryLineLayer } from './deliveryLines.ts';
 import { createShortcutZoneLayer, type ShortcutZoneLayer } from './shortcutZones.ts';
-import { createRoadLayer, type RoadLayer } from './roads.ts';
+import { createRoadLayer, type SwitchableRoadLayer } from './roads.ts';
 import { makeDisplayColor, viewportScale, type ViewportScale } from './poi.ts';
 import { pxToWorldXZ, topDownDistance, type MapViewState } from './view.ts';
 import { getViewBufferSize, setViewRect } from './viewRect.ts';
@@ -65,7 +65,7 @@ export interface ThreeMapScene {
   /** Dashed delivery lines around the hovered/locked delivery point. */
   deliveryLines: DeliveryLineLayer;
   /** The game's road network, drawn like its own map. */
-  roads: RoadLayer;
+  roads: SwitchableRoadLayer;
   /** Tile-height sampler for extra ground overlays (delivery lines, editor gates). */
   groundHeights: GroundHeights;
   /** Sprite screen metrics for the current drawing buffer (dot/label sizing). */
