@@ -18,7 +18,12 @@
 
   const { player, highlight, loading }: Props = $props();
 
-  const vehicleKey = $derived(player?.vehicleKey ?? 'None');
+  /**
+   * On-foot marker is the literal "None". A blank key also means on foot:
+   * the C++ telemetry feed marks a player without a vehicle with "" instead,
+   * so `??` would fall through to the unknown-vehicle branch.
+   */
+  const vehicleKey = $derived(player?.vehicleKey || 'None');
 
   /** Backend withheld this player: vehicle and location show as "Hidden". */
   const hidden = $derived(player?.hidden ?? false);

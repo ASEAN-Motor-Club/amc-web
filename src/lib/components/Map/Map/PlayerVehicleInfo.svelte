@@ -15,7 +15,7 @@
   );
 </script>
 
-{vehicleKey !== 'None'
+{vehicleKey && vehicleKey !== 'None'
   ? m['map.player_info.driving']({
       vehicle: vehicleName ? getMtLocale(vehicleName) : m['map.player_info.unknown_vehicle'](),
     })
