@@ -11,7 +11,7 @@ The whole in-game map is one renderer with two views, chosen at scene creation
 (`createThreeMapScene(container, { view })`) and fixed for the scene's lifetime:
 
 - **`ortho` (2D, the default)** — a flat, north-up map. One unlit quad per tile of a single zoom,
-  colour AVIF only (no `.bin` height fetches, no skirts, no ocean quad, no lights), OL's pan/zoom
+  colour AVIF only (no `.bin` height fetches, no skirts, no water shading, no lights), OL's pan/zoom
   limits and tile colour grading. Pixel-faithful to the OpenLayers map it replaced.
 - **`perspective` (3D)** — the tilting terrain: the same `static/map_tiles/{version}` colour+height
   pyramids draped over a quadtree of 3D terrain patches (a port of
@@ -154,8 +154,11 @@ mounted patches (`activeTiles`), not a recomputation of the LOD walk.
 Renderer is `WebGPURenderer` with a **reversed-Z depth buffer** in 3D (never the logarithmic one: it
 leaves dark crack lines along tile edges and ridges). The perspective rig sets `near`/`far` every frame
 from the camera's height above the highest terrain and the distance to the farthest map corner
-(`updateClipPlanes`), so precision is spent where the camera is. The ocean quad is a real translucent,
-non-depth-writing water layer (`OCEAN_OPACITY`) with `polygonOffset`. `renderer.setAnimationLoop` drives ticks, the node-material update
+(`updateClipPlanes`), so precision is spent where the camera is. There is no water layer: the terrain
+material bakes water from its own colour texture (`water.ts`): texels near the ocean or lake colour
+(`WATER_*` in `constants.ts`, the stored sRGB bytes) get `WATER_ROUGHNESS` and a straight-up normal,
+so the sun glint is cut exactly at the painted shoreline, and the ocean is tinted like the old
+translucent quad. The debug tile-level tint detaches those nodes. `renderer.setAnimationLoop` drives ticks, the node-material update
 pass, and awaits async backend init (WebGL2 fallback when WebGPU is missing); `dispose()`
 cancels it.
 
@@ -167,7 +170,7 @@ callback they are constructed with; the scene exposes `invalidate()` for outside
 track editor calls it after every gate edit). Anything async that changes what is drawn must
 invalidate when it lands, and anything new that animates on its own must keep invalidating
 while it runs — an idle map issues zero GPU frames. The camera target is clamped to the map
-rect (`mapRect.ts`) each tick; the ocean quad is exactly that rect, nothing is drawn past it.
+rect (`mapRect.ts`) each tick; nothing is drawn past the terrain tiles.
 
 Resizes are applied immediately by one `ResizeObserver` (and a `devicePixelRatio` watcher,
 `dpr.ts`, since browser zoom / a monitor move fires no resize) and rendered synchronously —

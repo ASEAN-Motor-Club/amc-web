@@ -138,9 +138,25 @@ export const SKIRT_KNEE = 25;
 export const NEAR_PLANE_ALTITUDE_FRACTION = 0.15;
 export const NEAR_PLANE_MIN = 2;
 export const NEAR_PLANE_MAX = 1500;
+/** Roughness of dry 3D terrain: matte, no visible sun highlight. */
+export const TERRAIN_ROUGHNESS = 0.95;
+/**
+ * Water is found per texel from the colour tiles (`water.ts`): the ocean and lakes are painted in
+ * near-flat colours no land uses. Colours are the stored sRGB bytes; each mask is 1 within
+ * `inner` and fades to 0 at `outer` (sRGB distance, 0..√3), which absorbs AVIF noise and gives the
+ * shallow coastal blend a soft edge. Lake tolerances are tighter: dark forest edges sit close by.
+ */
+export const WATER_OCEAN_COLOR = [27, 55, 92] as const;
+export const WATER_OCEAN_TOLERANCE = { inner: 0.05, outer: 0.12 } as const;
+export const WATER_LAKE_COLOR = [2, 22, 16] as const;
+export const WATER_LAKE_TOLERANCE = { inner: 0.02, outer: 0.05 } as const;
+/** Water roughness: low enough for a sun glint, high enough that it is a soft patch, not a dot. */
+export const WATER_ROUGHNESS = 0.2;
+/** The ocean is tinted toward this colour by this much (the look of the old translucent ocean
+ * layer over the stored navy); lakes keep their own colour. */
+export const WATER_OCEAN_TINT = 0x2f7fa8;
+export const WATER_OCEAN_TINT_STRENGTH = 0.35;
 /** Duration of the 3D -> 2D camera reset and of the canvas cross-fade (ms). */
-/** Ocean surface opacity over the seabed terrain. */
-export const OCEAN_OPACITY = 0.35;
 export const SWITCH_GLIDE_S = 0.6;
 export const MAP_FADE_MS = 250;
 
