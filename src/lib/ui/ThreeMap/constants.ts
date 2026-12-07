@@ -252,10 +252,12 @@ export const ROAD_LOD_LEVELS = [
 export const ROAD_LOD_TOLERANCE_PX = 0.5;
 /**
  * Which road renderer draws the network: `sdf` (`sdfRoads.ts`, no geometry - the fragment stage
- * finds the road from the segments) or `mesh` (`roads.ts` + `worldLines.ts`, ribbons and slabs).
- * `?roads=mesh` / `?roads=sdf` on the page URL overrides it, to compare the two.
+ * finds the road from the segments), `mesh` (`roads.ts` + `worldLines.ts`, ribbons and slabs), or
+ * `auto`: the mesh on phones and tablets, the SDF elsewhere. On an Android phone (WebGL2) the SDF
+ * pass cost 1.5-2.4x the mesh's GPU time in 2D and 1.6-3x in 3D, where its depth copy and
+ * fullscreen march dominate. `?roads=mesh` / `?roads=sdf` on the page URL overrides it.
  */
-export const ROAD_RENDERER: 'sdf' | 'mesh' = 'sdf';
+export const ROAD_RENDERER: 'sdf' | 'mesh' | 'auto' = 'auto';
 /**
  * The SDF road pass (`sdfRoadData.ts`, `sdfRoads.ts`). `levels`: coarse to fine, each the network
  * simplified to `toleranceM`, with a grid whose cells are `cellReaches` times the level's typical

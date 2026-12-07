@@ -145,12 +145,31 @@ function toWorld(points: number[], meta: TilesMeta, flat: boolean): Float32Array
   return out;
 }
 
-/** Which renderer draws the roads: `ROAD_RENDERER`, or `?roads=` on the page URL. */
-function roadRenderer(): 'sdf' | 'mesh' {
+/**
+ * Which renderer draws the roads: `?roads=` on the page URL, else `ROAD_RENDERER` - where `auto`
+ * is the mesh on phones and tablets (the SDF pass costs them several times the mesh's GPU time)
+ * and the SDF elsewhere.
+ */
+export function roadRenderer(): 'sdf' | 'mesh' {
   const override = globalThis.location.search
     ? new URLSearchParams(globalThis.location.search).get('roads')
     : null;
-  return override === 'mesh' || override === 'sdf' ? override : ROAD_RENDERER;
+  if (override === 'mesh' || override === 'sdf') return override;
+  if (ROAD_RENDERER !== 'auto') return ROAD_RENDERER;
+  return isMobileDevice() ? 'mesh' : 'sdf';
+}
+
+/**
+ * A phone or tablet: the browser says it is mobile, or the main pointer is a finger (Chromium
+ * calls tablets not mobile, and other browsers do not say).
+ */
+function isMobileDevice(): boolean {
+  const nav = globalThis.navigator as Navigator & { userAgentData?: { mobile?: boolean } };
+  return nav.userAgentData?.mobile === true || coarsePointer();
+}
+
+function coarsePointer(): boolean {
+  return globalThis.matchMedia('(pointer: coarse)').matches;
 }
 
 /**

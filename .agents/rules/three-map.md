@@ -348,12 +348,15 @@ in-game map draws them. `#lib/data/road.ts` fetches the file once (`?url`, never
   Measured (1600x1100, dpr 1.25): whole island in 2D ~57k road triangles in 6 draws (was ~220k);
   3D ~190k as a box (~230k with 3 stacked shells, ~1.3M with 5 shells as separate meshes).
 
-## SDF roads (sdfRoads.ts + sdfRoadData.ts) - the default renderer
+## SDF roads (sdfRoads.ts + sdfRoadData.ts) - the desktop renderer
 
-`ROAD_RENDERER` (`constants.ts`) picks it over the mesh network above; `?roads=mesh|sdf` on the URL
-overrides it (the dev harness also loads the road data only when `roads=` is given). Same passes,
-colours, widths and hairlines; no road triangles at all: the fragment stage finds the road under
-the pixel, and only pixels near a road run it.
+`ROAD_RENDERER` (`constants.ts`) picks between it and the mesh network above; its default `auto`
+(`roadRenderer` in `roads.ts`) draws the mesh on phones and tablets (`userAgentData.mobile` or a
+coarse primary pointer) and the SDF elsewhere, because on a phone the SDF costs 1.5-3x the mesh's
+GPU time in every view. `?roads=mesh|sdf` on the URL overrides it (the dev harness also loads the
+road data only when `roads=` is given). Same passes, colours, widths and hairlines; no road
+triangles at all: the fragment stage finds the road under the pixel, and only pixels near a road
+run it.
 
 - **Data** (`buildSdfRoadData`, pure, ~200 ms once in `setRoads`): per `ROAD_SDF.levels` level
   (coarse to fine, Douglas-Peucker via `roadLod.simplify`) a uniform xz **grid** (spatial
@@ -400,11 +403,13 @@ the pixel, and only pixels near a road run it.
     without the blocks: grazing rays run out of `maxCellsPerRay` before far roads. The hairline and
     AA use the pixel's ground footprint stretched by 1/sin(elevation) along the SDF gradient (capped
     at `maxFootprintStretch`), or roads seen edge-on near the horizon thin out and break up.
-- Measured: before the per-cell pieces, the 2D quads and the 3D stencil gate, a phone (Android,
-  WebGL2) paid 4-17 ms of road GPU time against the mesh's 0.6-11. On SwiftShader (bench, 494x279,
-  frame ms over no roads, mesh / sdf) they now cost: 2D island 4.5 / 5.8, 2D town 5.0 / 7.8, 3D
-  overhead 21 / 29, 3D tilted 53 / 28, 3D near the ground 39 / 28. Re-measure on a phone before
-  tuning further.
+- Measured, road GPU ms over no roads, mesh / sdf. Android phone (WebGL2, 688x760): 2D island
+  0.9 / 2.2, 2D town 0.7 / 1.5, 3D overhead 5.3 / 17.0, 3D tilted 10.4 / 17.0, 3D near the ground
+  9.4 / 15.9 (before the per-cell pieces, 2D quads and 3D stencil gate, the 2D SDF cost 5.5 and 4.3 ms). 3D
+  stays near 16 ms whatever the view, which points at a fixed cost - likely the mid-pass depth
+  copy, which makes a tiling GPU store and reload the frame - rather than the march; it is unprofiled.
+  SwiftShader frame ms (494x279): 2D island 4.5 / 5.8, 2D town 5.0 / 7.8, 3D overhead 21 / 29,
+  3D tilted 53 / 28, 3D near the ground 39 / 28.
 
 ## App bridge (the wrapper)
 
