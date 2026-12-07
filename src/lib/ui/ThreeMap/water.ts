@@ -7,6 +7,7 @@ import {
   float,
   materialReference,
   max,
+  min,
   mix,
   normalView,
   positionViewDirection,
@@ -43,23 +44,28 @@ type Rgb = readonly [number, number, number];
 
 const srgb = ([r, g, b]: Rgb) => vec3(r / 255, g / 255, b / 255);
 
-/** 1 within `inner` of the colour line `from`..`to` (a single colour when equal), fading to 0
- * at `outer`. */
-const colourMask = (
-  c: Node<'vec3'>,
-  from: Rgb,
-  to: Rgb,
-  { inner, outer }: { inner: number; outer: number },
-) => {
+/** Distance from `c` to the colour segment `from`..`to` (a single colour when equal). */
+const segmentDistance = (c: Node<'vec3'>, from: Rgb, to: Rgb): Node<'float'> => {
   const a = srgb(from);
   const span = [to[0] - from[0], to[1] - from[1], to[2] - from[2]].map((v) => v / 255);
   const lengthSq = span[0] ** 2 + span[1] ** 2 + span[2] ** 2;
-  let nearest: Node<'vec3'> = a;
-  if (lengthSq > 0) {
-    const d = vec3(span[0], span[1], span[2]);
-    nearest = a.add(d.mul(clamp(dot(c.sub(a), d).div(lengthSq), 0, 1)));
+  if (lengthSq === 0) return distance(c, a);
+  const d = vec3(span[0], span[1], span[2]);
+  return distance(c, a.add(d.mul(clamp(dot(c.sub(a), d).div(lengthSq), 0, 1))));
+};
+
+/** 1 within `inner` of the colour chain `paint` (one colour or more), fading to 0 at `outer`. */
+const colourMask = (
+  c: Node<'vec3'>,
+  paint: readonly Rgb[],
+  { inner, outer }: { inner: number; outer: number },
+) => {
+  let dist = segmentDistance(c, paint[0], paint[0]);
+  for (let i = 1; i < paint.length; i++) {
+    const link = segmentDistance(c, paint[i - 1], paint[i]);
+    dist = i === 1 ? link : min(dist, link);
   }
-  return float(1).sub(smoothstep(inner, outer, distance(c, nearest)));
+  return float(1).sub(smoothstep(inner, outer, dist));
 };
 
 function buildWaterNodes(): WaterNodes {
@@ -69,9 +75,9 @@ function buildWaterNodes(): WaterNodes {
   // The texture is sRGB, so the sample is linear; the reference colours are stored bytes. The
   // exact transfer matters: a 2.2 gamma is off by ~0.025 on dark colours like the lakes.
   const stored = sRGBTransferOETF(sample.rgb) as Node<'vec3'>;
-  const ocean = colourMask(stored, WATER_OCEAN_COLOR, WATER_OCEAN_COLOR, WATER_OCEAN_TOLERANCE);
-  const lake = WATER_LAKE_PAINTS.map(([from, to]) =>
-    colourMask(stored, from, to, WATER_LAKE_TOLERANCE),
+  const ocean = colourMask(stored, [WATER_OCEAN_COLOR], WATER_OCEAN_TOLERANCE);
+  const lake = WATER_LAKE_PAINTS.map((paint) =>
+    colourMask(stored, paint, WATER_LAKE_TOLERANCE),
   ).reduce((a, b) => max(a, b));
   const water = max(ocean, lake);
 

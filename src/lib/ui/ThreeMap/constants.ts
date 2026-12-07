@@ -149,21 +149,25 @@ export const TERRAIN_ROUGHNESS = 0.95;
 export const WATER_OCEAN_COLOR = [27, 55, 92] as const;
 export const WATER_OCEAN_TOLERANCE = { inner: 0.05, outer: 0.12 } as const;
 /**
- * Inland water paints, each a line from one stored colour to another (a texel matches by its
- * distance to the line): the dark-green lakes shade bluer toward their deep middle, from
- * (2,22,16) at the shore to (2,21,30), and the teal quarry ponds are one flat colour.
+ * Inland water paints, each a chain of stored colours (a texel matches by its distance to the
+ * nearest link). The dark-green lakes run from the rivers' greener (6,28,15) through the shore's
+ * (2,22,16) to the bluer deep middle (2,21,30); the teal quarry ponds run from (2,32,40) in the
+ * core to (8,46,48) at the rim. Checked over every z5 tile: no pond is left with an unshaded
+ * middle or rim, and nothing on land matches.
  */
 export const WATER_LAKE_PAINTS = [
   [
+    [6, 28, 15],
     [2, 22, 16],
     [2, 21, 30],
   ],
   [
-    [2, 33, 40],
-    [2, 33, 40],
+    [2, 32, 40],
+    [8, 46, 48],
   ],
 ] as const;
-export const WATER_LAKE_TOLERANCE = { inner: 0.02, outer: 0.05 } as const;
+/** Tight: the dark rows of the solar farm, (8,16,16), sit 0.033 from the lake line. */
+export const WATER_LAKE_TOLERANCE = { inner: 0.015, outer: 0.035 } as const;
 /** Water roughness: the sun glint is the standard specular at this roughness. */
 export const WATER_ROUGHNESS = 0.2;
 /** The ocean is tinted toward this colour by this much (the look of the old translucent ocean

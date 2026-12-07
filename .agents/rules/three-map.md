@@ -156,8 +156,8 @@ leaves dark crack lines along tile edges and ridges). The perspective rig sets `
 from the camera's height above the highest terrain and the distance to the farthest map corner
 (`updateClipPlanes`), so precision is spent where the camera is. There is no water layer: the terrain
 material bakes water from its own colour texture (`water.ts`): texels near the ocean or a lake colour
-(`WATER_*` in `constants.ts`, the stored sRGB bytes; inland water has several paints, and lakes shade bluer toward their deep
-middle, so a lake paint is a colour line, not a point) are lit as a flat
+(`WATER_*` in `constants.ts`, the stored sRGB bytes; inland water has several paints that shade across a range - rivers greener, lake middles bluer -
+so a lake paint is a chain of colours, not a point; re-audit every z5 tile when changing them) are lit as a flat
 glossy surface: the sun glint is the standard specular at `WATER_ROUGHNESS`, plus a fresnel sky sheen
 in the emissive slot. One shared node graph reads each material's `map` (`materialReference`): the renderer caches a
 material's build by node ids, so per-patch nodes rebuild the shader for every patch. The debug
