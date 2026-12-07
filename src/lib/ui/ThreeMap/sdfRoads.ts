@@ -92,10 +92,11 @@ export interface SdfPassStyle {
  * levels the box's distance can use), and one fullscreen triangle then shades the marked pixels.
  * Its ray runs from the camera to the terrain under it (read back from the depth buffer, the
  * terrain being opaque and drawn first) and walks the grid cells it crosses below the highest
- * road. Each segment's surface - level across, sloping along it like the mesh ribbon - is a plane,
- * so the ray meets it analytically; the hit counts inside the drawn half-width and no farther than
- * the terrain plus `ROAD_DEPTH_BIAS`. A road the coarse terrain covers is still drawn where the
- * ground lies no more than the old slab's lift (`ROAD_BOX`) above its surface. Bridges stay over
+ * road. Each segment is the mesh's slab (`ROAD_BOX`): its surface - level across, sloping along
+ * it like the mesh ribbon - up to the lift above it. The ray meets the two planes analytically, and
+ * the closest it comes to the segment between them gives the coverage, no farther than the terrain
+ * plus `ROAD_DEPTH_BIAS` - so the top and walls show as the mesh's do, and a road the coarse
+ * terrain buries up to the lift still shows. Bridges stay over
  * the valley, since the ray meets them first. Passes keep their nearest hit and coverage each and
  * composite front to back, so a lower road never shows through a higher one and folds never
  * darken.
@@ -543,6 +544,16 @@ export function createSdfRoadLayer(options: {
           const cellExit = min(min(cellWallX, cellWallZ), walkEnd);
           const cell = cellAt(level, ix, iz);
           const corner = vec2(cellX, cellZ).sub(reach);
+          // The slab's height at this distance (the mesh's, per vertex): one for the whole cell.
+          const liftHere = max(
+            metersPerDevicePxAt(t)
+              .mul(dprU)
+              .min(ROAD_SDF.maxMetersPerPx)
+              .mul(ROAD_BOX.minWidthCss / 2),
+            ROAD_BOX.halfWidthM,
+          )
+            .mul(ROAD_BOX.height)
+            .toVar();
           If(min(rayY(t), rayY(cellExit)).lessThanEqual(cell.maxY.add(lift)), () => {
             Loop(int(cell.count), ({ i }) => {
               const seg = entryAt(cell.start.add(float(i)), corner, span);
@@ -570,27 +581,79 @@ export function createSdfRoadLayer(options: {
                 const half = max(seg.halfWidth, minHalf.mul(footprint).mul(dprU));
                 return {
                   cover: clamp(float(0.5).sub(distance.sub(half).div(footprint)), 0, 1),
-                  surfaceY: seg.ay.add(rise.mul(s)),
+                  half,
                 };
               };
-              // The ray against the segment's plane: y = a.y + rise * dot(xz - a.xz, along).
+              // The slab, as the mesh draws it: the road's surface (y = a.y + rise * dot(xz -
+              // a.xz, along), level across) up to `liftHere` above it, within the drawn half-width
+              // of the segment. The ray lies between the two planes over [ta, tb]; the closest its
+              // ground track there comes to the segment is the slab's distance from the ray - inside
+              // the half-width it crossed the top or a wall - and anti-aliases its outline.
+              const c0 = origin.y.sub(seg.ay).sub(rise.mul(dot(origin.xz.sub(seg.a), along)));
               const denom = dir.y.sub(rise.mul(dot(dir.xz, along)));
-              const hitT = seg.ay
-                .add(rise.mul(dot(origin.xz.sub(seg.a), along)))
-                .sub(origin.y)
-                .div(select(abs(denom).lessThan(1e-9), float(1e-9), denom));
-              If(hitT.greaterThanEqual(startT).and(hitT.lessThanEqual(endT)), () => {
-                const hit = coverAt(origin.add(dir.mul(hitT)), hitT);
-                record(seg.pass, keyOf(hitT), hit.cover);
-                nearestSolid.assign(
-                  select(hit.cover.greaterThanEqual(0.999), min(nearestSolid, hitT), nearestSolid),
+              const parallel = abs(denom).lessThan(1e-9);
+              const safeDenom = select(parallel, float(1e-9), denom);
+              const tBottom = c0.negate().div(safeDenom);
+              const tTop = liftHere.sub(c0).div(safeDenom);
+              const within = c0.greaterThanEqual(0).and(c0.lessThanEqual(liftHere));
+              const ta = max(
+                select(parallel, select(within, startT, float(1e30)), min(tBottom, tTop)),
+                startT,
+              );
+              const tb = min(
+                select(parallel, select(within, endT, float(-1e30)), max(tBottom, tTop)),
+                endT,
+              );
+              If(ta.lessThanEqual(tb), () => {
+                const q0 = origin.xz.add(dir.xz.mul(ta));
+                const dq = dir.xz.mul(tb.sub(ta));
+                const dqSq = max(dot(dq, dq), 1e-12);
+                /** Horizontal distance from the track at u (0..1 over [ta, tb]) to the segment. */
+                const distanceAt = (u: FloatNode) => {
+                  const p = q0.add(dq.mul(u)).sub(seg.a);
+                  return length(p.sub(ab.mul(clamp(dot(p, along), 0, 1))));
+                };
+                const projected = (point: Vec2Node) =>
+                  clamp(dot(point.sub(q0), dq).div(dqSq), 0, 1);
+                // The closest pair of two segments: where they cross, or an end of one against
+                // the other.
+                const cross = (x: Vec2Node, y: Vec2Node) => x.x.mul(y.y).sub(x.y.mul(y.x));
+                const crossing = cross(dq, ab);
+                const uCross = clamp(
+                  cross(seg.a.sub(q0), ab).div(
+                    select(abs(crossing).lessThan(1e-12), float(1e-12), crossing),
+                  ),
+                  0,
+                  1,
                 );
-              });
-              // Covered by coarse terrain: the ground lies over the road surface, within the lift.
-              const under = coverAt(terrain, terrainT);
-              const above = terrain.y.sub(under.surfaceY);
-              If(above.greaterThanEqual(-0.05).and(above.lessThanEqual(lift)), () => {
-                record(seg.pass, keyOf(terrainT), under.cover);
+                const d0 = distanceAt(float(0));
+                const uMin = float(0).toVar();
+                const dMin = d0.toVar();
+                for (const u of [float(1), projected(seg.a), projected(seg.b), uCross]) {
+                  const d = distanceAt(u);
+                  If(d.lessThan(dMin), () => {
+                    dMin.assign(d);
+                    uMin.assign(u);
+                  });
+                }
+                const tMin = ta.add(tb.sub(ta).mul(uMin));
+                const hit = coverAt(origin.add(dir.mul(tMin)), tMin);
+                // Where the ray enters the slab, for the depth order: the distance is convex along
+                // the track, so it reaches the half-width no later than along the chord.
+                const uEntry = select(
+                  d0.greaterThan(hit.half),
+                  uMin.mul(d0.sub(hit.half).div(max(d0.sub(dMin), 1e-6))),
+                  float(0),
+                );
+                const tEntry = ta.add(tb.sub(ta).mul(clamp(uEntry, 0, uMin)));
+                record(seg.pass, keyOf(tEntry), hit.cover);
+                nearestSolid.assign(
+                  select(
+                    hit.cover.greaterThanEqual(0.999),
+                    min(nearestSolid, tEntry),
+                    nearestSolid,
+                  ),
+                );
               });
             });
           });

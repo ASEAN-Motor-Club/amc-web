@@ -407,8 +407,13 @@ run it.
   never re-derived from `origin + dir * (t + nudge)`: kilometres from the origin a nudge moves the
   point less than float precision across a wall the ray runs nearly along, the same cell comes
   back, and the ray crawls until `maxCellsPerRay` runs out (straight cuts through roads). Each
-  segment's surface is a plane (level across, sloped along), met analytically; a road the coarse terrain covers by at most the old slab's lift (`ROAD_BOX`) is
-  drawn at the terrain. The first hit covering the pixel whole ends the march after its cell
+  segment is the mesh's slab (`ROAD_BOX`): its surface (level across, sloped along) up to the
+  lift above it, the lift taken at the cell's distance. The ray's stretch between the two planes
+  is met analytically; the closest its ground track comes to the segment (closest pair of two
+  segments) gives the coverage and AA, and the entry point along it the depth key - so the top
+  and walls show like the mesh's, and a road coarse terrain buries up to the lift still shows.
+  Ends are round, not cut square like the mesh's: where a wider road ends on a narrower one its
+  cap pokes out of the far side as a small knob. The first hit covering the pixel whole ends the march after its cell
   (min-distance early-out, with slack for the rank pull and ties). Do not march cell by cell
   without the blocks: grazing rays run out of `maxCellsPerRay` before far roads. The hairline and
   AA use the pixel's ground footprint stretched by 1/sin(elevation) along the SDF gradient (capped
