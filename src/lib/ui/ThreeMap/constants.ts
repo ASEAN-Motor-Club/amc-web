@@ -258,11 +258,14 @@ export const ROAD_LOD_TOLERANCE_PX = 0.5;
 export const ROAD_RENDERER: 'sdf' | 'mesh' = 'sdf';
 /**
  * The SDF road pass (`sdfRoadData.ts`, `sdfRoads.ts`). `levels`: coarse to fine, each the network
- * simplified to `toleranceM`, with a grid whose cells are `cellReaches` times the level's reach
- * (no smaller than `minCellSizeM`) - a pixel picks the coarsest level within
- * `ROAD_LOD_TOLERANCE_PX` and tests the one cell under it. `maxMetersPerPx`: the coarsest pixel
- * the hairline is sized for (about the whole map at 2D zoom 0); farther out it thins. `maxCellsPerRay`:
- * the 3D ray walks at most this many grid cells back from the terrain toward the camera.
+ * simplified to `toleranceM`, with a grid whose cells are `cellReaches` times the level's typical
+ * reach (no smaller than `minCellSizeM`) - a pixel picks the coarsest level within
+ * `ROAD_LOD_TOLERANCE_PX` and tests the segments the one cell under it lists. 2D uses `flat`'s
+ * finer cells: it never reads the dense cell table, so only the segment copies grow. 3D keeps
+ * coarser cells so its table (16 bytes a cell, empty ones included) stays a few MB.
+ * `maxMetersPerPx`: the coarsest pixel the hairline is sized for (about the whole map at 2D zoom
+ * 0); farther out it thins. `blockCells`: cells per side of a bounding block the 3D ray skips in
+ * one step. `maxCellsPerRay`: the most blocks and cells a 3D ray visits, front to back.
  * `maxFootprintStretch`: 3D, the most a pixel's ground footprint stretches along the view at grazing
  * angles (1 / sin elevation) for the hairline and anti-aliasing; more smears roads near the horizon.
  * `tieMeters` + `tiePerMeter` x distance: hits of one pass this close are one surface (coverage merges).
@@ -280,6 +283,7 @@ export const ROAD_SDF = {
   maxMetersPerPx: 172,
   cellReaches: 4,
   minCellSizeM: 24,
+  flat: { cellReaches: 2, minCellSizeM: 8 },
   blockCells: 8,
   maxCellsPerRay: 48,
   maxFootprintStretch: 6,

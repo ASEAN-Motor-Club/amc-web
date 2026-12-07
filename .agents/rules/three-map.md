@@ -352,39 +352,59 @@ in-game map draws them. `#lib/data/road.ts` fetches the file once (`?url`, never
 
 `ROAD_RENDERER` (`constants.ts`) picks it over the mesh network above; `?roads=mesh|sdf` on the URL
 overrides it (the dev harness also loads the road data only when `roads=` is given). Same passes,
-colours, widths and hairlines; no road triangles at all: one fullscreen triangle at
-`ROAD_RENDER_ORDER` whose fragment stage finds the road under the pixel.
+colours, widths and hairlines; no road triangles at all: the fragment stage finds the road under
+the pixel, and only pixels near a road run it.
 
-- **Data** (`buildSdfRoadData`, pure, ~100 ms once in `setRoads`): per `ROAD_SDF.levels` level
-  (coarse to fine, Douglas-Peucker via `roadLod.simplify`) every segment as 2 RGBA32F texels
-  (a, half-width, b, pass); a uniform xz **grid** (spatial subdivision) whose cells list every
-  segment whose drawn edge can reach them (`reach`: widest half-width or the level's coarsest
-  hairline), top of the stack first; and over it **blocks** of `blockCells`^2 cells holding the
-  number of occupied cells and the highest road. Per-level grid constants are baked into the shader.
+- **Data** (`buildSdfRoadData`, pure, ~200 ms once in `setRoads`): per `ROAD_SDF.levels` level
+  (coarse to fine, Douglas-Peucker via `roadLod.simplify`) a uniform xz **grid** (spatial
+  subdivision). A segment is registered in each cell whose square widened by the segment's own
+  reach (half-width or the level's coarsest hairline, x1.5) it crosses, and each cell keeps its
+  **own copy of the clipped piece**, packed in one RGBA32UI texel relative to the cell widened by
+  the level's widest `reach`: ends as unorm16 pairs, heights unorm16 over the network's y range,
+  half-width and pass as halves. One fetch per segment and no index indirection; the cut ends lie
+  outside the reach of every point of the cell, and a piece never covers more than its segment.
+  Lists are top of the stack first (one numeric sort of cell/pass/segment keys - no per-entry
+  objects). Cells are sized from the 90th-percentile road, not the widest. 3D also gets the dense
+  cell table (first, count, min y, max y) and **blocks** of `blockCells`^2 cells (occupied count,
+  highest road); 2D (`cellTable: false`, finer `ROAD_SDF.flat` cells) only needs each level's
+  `occupied` list. `hull`: greedy rectangles over the occupied cells, with their height range.
 - **Distance** to a segment clamped at its ends is the SDF: joins and the road's own ends are round
   for free, and the edge is anti-aliased from the distance in pixels (no MSAA needed). One pass's
-  coverage merges by max over hits within `tieMeters` (else every join rings); passes composite
-  front to back, each hidden by the coverage of those in front (2D: stack order) - the stencil's rule.
-- **Level per pixel**: the coarsest whose tolerance is within `ROAD_LOD_TOLERANCE_PX`.
-- **2D**: the pixel's ground point reads its one cell and loops its segments; it stops once a pass
-  covers the pixel whole (everything after it in the list is lower in the stack).
-- **3D**: terrain depth comes from a copy of the depth buffer (`ViewportDepthTextureNode` with a
-  `DepthTexture` of `FloatType` + `DepthStencilFormat` - it must match the reversed-depth + stencil
-  framebuffer or the WebGL2 blit fails). The ray from the camera to the terrain (+`ROAD_DEPTH_BIAS`)
-  is clipped to the grid and marched front to back two levels deep, after iq's bounding volumes
-  (iquilezles.org/articles/sdfbounding): a block that is empty or that the ray crosses above its
-  highest road (+ lift) is skipped in one step; inside a live block, cell by cell, again skipping
-  cells it crosses above. Each segment's surface is a plane (level across, sloped along), met
-  analytically; a road the coarse terrain covers by at most the old slab's lift (`ROAD_BOX`) is
-  drawn at the terrain. The first hit covering the pixel whole ends the march after its cell
-  (min-distance early-out, with slack for the rank pull and ties). Do not march cell by cell
-  without the blocks: grazing rays run out of `maxCellsPerRay` before far roads. The hairline and
-  AA use the pixel's ground footprint stretched by 1/sin(elevation) along the SDF gradient (capped
-  at `maxFootprintStretch`), or roads seen edge-on near the horizon thin out and break up.
-- Measured on SwiftShader (CPU, 1000x700, roads only, ms per moved frame, mesh / sdf): 2D z3 70 / 86,
-  2D z6 69 / 101, tilted 3D 344 / 392. Software rendering exaggerates fragment cost; profile on a
-  real GPU (the WebGPU path is untested here) before tuning. Halving the cell size helps 2D z6
-  (~84) but quadruples the cell table (~16 MB) - not worth it.
+  coverage merges by max (else every join rings); passes composite front to back, each hidden by
+  the coverage of those in front (2D: stack order) - the stencil's rule.
+- **Level**: the coarsest whose tolerance is within `ROAD_LOD_TOLERANCE_PX` - `levelForMetersPerPx`
+  on the CPU must agree with the shader's `levelFor`.
+- **2D**: the zoom fixes the level for the view, so the layer draws one quad per occupied cell of
+  it (built on first use), each carrying its list (first, count, corner) as attributes: no level
+  select and no cell lookup per pixel, and empty cells are never shaded. The loop composites a
+  pass when the next starts (the list is sorted) and stops once the passes so far cover the pixel.
+- **3D**: the level follows the terrain distance per pixel, so shading is a fullscreen triangle,
+  gated by a stencil bit (`0x80`; the drapes use the low bits and test with masks) that a cheap
+  colourless pass sets under each level's hull boxes (occupied rectangles from the lowest road
+  minus the lift to the highest plus it). The boxes are depth-tested front faces, each vertex pulled
+  toward the camera along its own ray by `ROAD_DEPTH_BIAS` (same pixel, nearer depth) so a road just
+  behind the ground still marks; a level whose box holds the camera marks with untested back faces
+  instead (`update`). A box marks only if its distance can pick its level (factor 2 slack each way,
+  in the vertex stage: a culled box collapses to its centre) - otherwise the big coarse boxes would
+  mark everything near the camera. The SDF pass clears the bit as it shades. Terrain depth comes
+  from a copy of the depth buffer (`ViewportDepthTextureNode` with a `DepthTexture` of `FloatType`
+  - `DepthStencilFormat` - it must match the reversed-depth + stencil framebuffer or the WebGL2 blit
+    fails). The ray from the camera to the terrain (+`ROAD_DEPTH_BIAS`) is clipped to the grid and
+    marched front to back two levels deep, after iq's bounding volumes
+    (iquilezles.org/articles/sdfbounding): a block that is empty or that the ray crosses above its
+    highest road (+ lift) is skipped in one step; inside a live block, cell by cell, again skipping
+    cells it crosses above. Each segment's surface is a plane (level across, sloped along), met
+    analytically; a road the coarse terrain covers by at most the old slab's lift (`ROAD_BOX`) is
+    drawn at the terrain. The first hit covering the pixel whole ends the march after its cell
+    (min-distance early-out, with slack for the rank pull and ties). Do not march cell by cell
+    without the blocks: grazing rays run out of `maxCellsPerRay` before far roads. The hairline and
+    AA use the pixel's ground footprint stretched by 1/sin(elevation) along the SDF gradient (capped
+    at `maxFootprintStretch`), or roads seen edge-on near the horizon thin out and break up.
+- Measured: before the per-cell pieces, the 2D quads and the 3D stencil gate, a phone (Android,
+  WebGL2) paid 4-17 ms of road GPU time against the mesh's 0.6-11. On SwiftShader (bench, 494x279,
+  frame ms over no roads, mesh / sdf) they now cost: 2D island 4.5 / 5.8, 2D town 5.0 / 7.8, 3D
+  overhead 21 / 29, 3D tilted 53 / 28, 3D near the ground 39 / 28. Re-measure on a phone before
+  tuning further.
 
 ## App bridge (the wrapper)
 
