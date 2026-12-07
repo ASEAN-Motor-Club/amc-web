@@ -334,19 +334,22 @@ export function createSdfRoadLayer(options: {
       const covers = styles.map(() => float(0).toVar());
 
       /**
-       * Keep a pass's nearest surface. Hits within `ROAD_SDF.tieMeters` (plus a share of the
-       * distance) of it are the same road surface - the neighbouring segment at a join, the other
-       * road at a junction - so their coverage merges by max instead of the first one winning,
-       * which would ring every join with the first segment's anti-aliased end.
+       * Merge a hit into its pass. A pass is one colour, so it is drawn as one blob, like the
+       * stencilled mesh: hits at different depths add up as a union, 1 - (1 - a)(1 - b), so the
+       * soft edge of one road lying over another of the same pass never thins it - keeping only
+       * the nearest hit draws a seam there, and rings at joins on slopes. Hits within
+       * `ROAD_SDF.tieMeters` (plus a share of the distance) are one surface seen twice - a piece
+       * listed in two cells, a road met by its plane and again under the terrain - and merge by
+       * max, so an edge does not double. The pass sorts against the others by its nearest hit.
        */
       const record = (pass: FloatNode, key: FloatNode, cover: FloatNode) => {
         const tie = abs(key).mul(ROAD_SDF.tiePerMeter).add(ROAD_SDF.tieMeters);
         styles.forEach((_, p) => {
           const mine = pass.equal(float(p)).and(cover.greaterThan(0));
-          const nearer = mine.and(key.lessThan(keys[p].sub(tie)));
-          const same = mine.and(abs(key.sub(keys[p])).lessThanEqual(tie));
-          covers[p].assign(select(nearer, cover, select(same, max(cover, covers[p]), covers[p])));
-          keys[p].assign(select(nearer.or(same), min(key, keys[p]), keys[p]));
+          const same = abs(key.sub(keys[p])).lessThanEqual(tie);
+          const union = float(1).sub(float(1).sub(cover).mul(float(1).sub(covers[p])));
+          covers[p].assign(select(mine, select(same, max(cover, covers[p]), union), covers[p]));
+          keys[p].assign(select(mine, min(key, keys[p]), keys[p]));
         });
       };
 
@@ -469,7 +472,26 @@ export function createSdfRoadLayer(options: {
         .add(ROAD_DEPTH_RANK_STEP.meters)
         .mul(passCount - 1)
         .add(endT.mul(ROAD_SDF.tiePerMeter).add(ROAD_SDF.tieMeters));
-      const nudge = cellSize.mul(1e-3);
+      const cols = pick(level, (l) => l.cols);
+      const rows = pick(level, (l) => l.rows);
+      const blockCells = ROAD_SDF.blockCells;
+      // Grid traversal after Amanatides & Woo: the cell (ix, iz) is state, stepped across the
+      // wall the ray leaves by, never found again from the position. Far from the origin a
+      // nudge past a wall can move the point less than float precision across it, and a ray
+      // nearly parallel to the wall then re-finds the same cell and crawls until its budget is
+      // spent - a straight cut through the roads along the cell walls.
+      const stepX = select(dir.x.greaterThanEqual(0), float(1), float(-1));
+      const stepZ = select(dir.z.greaterThanEqual(0), float(1), float(-1));
+      const forwardX = select(dir.x.greaterThanEqual(0), float(1), float(0));
+      const forwardZ = select(dir.z.greaterThanEqual(0), float(1), float(0));
+      /** Where the ray crosses the x wall it leaves column `ix` (or block column) by. */
+      const wallX = (index: FloatNode, size: FloatNode) =>
+        originX.add(index.add(forwardX).mul(size)).sub(origin.x).div(safeDir.x);
+      const wallZ = (index: FloatNode, size: FloatNode) =>
+        originZ.add(index.add(forwardZ).mul(size)).sub(origin.z).div(safeDir.y);
+      const start = origin.add(dir.mul(t));
+      const ix = clamp(floor(start.x.sub(originX).div(cellSize)), 0, cols.sub(1)).toVar();
+      const iz = clamp(floor(start.z.sub(originZ).div(cellSize)), 0, rows.sub(1)).toVar();
 
       // March the grid front to back, two levels deep (iq's bounding volumes): a block of
       // `blockCells` squared cells is skipped in one step when it lists nothing or the ray
@@ -480,30 +502,45 @@ export function createSdfRoadLayer(options: {
         If(t.greaterThanEqual(walkEnd), () => {
           Break();
         });
-        const here = origin.add(dir.mul(t.add(nudge)));
-        const ix = floor(here.x.sub(originX).div(cellSize));
-        const iz = floor(here.z.sub(originZ).div(cellSize));
-        const bx = floor(ix.div(ROAD_SDF.blockCells));
-        const bz = floor(iz.div(ROAD_SDF.blockCells));
+        const bx = floor(ix.div(blockCells));
+        const bz = floor(iz.div(blockCells));
         const block = blockAt(level, bx, bz);
-        const blockExit = min(
-          exitOf(
-            originX.add(bx.mul(blockSize)),
-            originZ.add(bz.mul(blockSize)),
-            blockSize,
-            blockSize,
-          ),
-          walkEnd,
-        );
+        const blockWallX = wallX(bx, blockSize);
+        const blockWallZ = wallZ(bz, blockSize);
+        const blockExit = min(min(blockWallX, blockWallZ), walkEnd);
         const blockLive = block.occupied
           .greaterThan(0)
           .and(min(rayY(t), rayY(blockExit)).lessThanEqual(block.maxY.add(lift)));
         If(blockLive.not(), () => {
+          // Into the next block across the wall it leaves by; along the other axis, the cell
+          // the ray is in there, kept inside this block's span.
+          const there = origin.add(dir.mul(blockExit));
+          If(blockWallX.lessThan(blockWallZ), () => {
+            ix.assign(bx.add(forwardX).mul(blockCells).sub(float(1).sub(forwardX)));
+            iz.assign(
+              clamp(
+                floor(there.z.sub(originZ).div(cellSize)),
+                bz.mul(blockCells),
+                bz.mul(blockCells).add(blockCells - 1),
+              ),
+            );
+          }).Else(() => {
+            iz.assign(bz.add(forwardZ).mul(blockCells).sub(float(1).sub(forwardZ)));
+            ix.assign(
+              clamp(
+                floor(there.x.sub(originX).div(cellSize)),
+                bx.mul(blockCells),
+                bx.mul(blockCells).add(blockCells - 1),
+              ),
+            );
+          });
           t.assign(blockExit);
         }).Else(() => {
           const cellX = originX.add(ix.mul(cellSize));
           const cellZ = originZ.add(iz.mul(cellSize));
-          const cellExit = min(exitOf(cellX, cellZ, cellSize, cellSize), walkEnd);
+          const cellWallX = wallX(ix, cellSize);
+          const cellWallZ = wallZ(iz, cellSize);
+          const cellExit = min(min(cellWallX, cellWallZ), walkEnd);
           const cell = cellAt(level, ix, iz);
           const corner = vec2(cellX, cellZ).sub(reach);
           If(min(rayY(t), rayY(cellExit)).lessThanEqual(cell.maxY.add(lift)), () => {
@@ -559,6 +596,11 @@ export function createSdfRoadLayer(options: {
           });
           If(nearestSolid.add(slack).lessThanEqual(cellExit), () => {
             Break();
+          });
+          If(cellWallX.lessThan(cellWallZ), () => {
+            ix.addAssign(stepX);
+          }).Else(() => {
+            iz.addAssign(stepZ);
           });
           t.assign(cellExit);
         });

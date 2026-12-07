@@ -372,9 +372,12 @@ run it.
   highest road); 2D (`cellTable: false`, finer `ROAD_SDF.flat` cells) only needs each level's
   `occupied` list. `hull`: greedy rectangles over the occupied cells, with their height range.
 - **Distance** to a segment clamped at its ends is the SDF: joins and the road's own ends are round
-  for free, and the edge is anti-aliased from the distance in pixels (no MSAA needed). One pass's
-  coverage merges by max (else every join rings); passes composite front to back, each hidden by
-  the coverage of those in front (2D: stack order) - the stencil's rule.
+  for free, and the edge is anti-aliased from the distance in pixels (no MSAA needed). A pass is one
+  colour, so it is one blob like the stencilled mesh: in 3D its hits at different depths merge as a
+  union, 1 - (1 - a)(1 - b), and hits within `tieMeters` (one surface seen twice) by max. Keeping
+  only the nearest hit instead lets the soft edge of one road thin another of the same pass behind
+  it - seams across overlaps and rings at joins on slopes. In 2D one pass merges by max. Passes
+  composite front to back, each hidden by the coverage of those in front (2D: stack order).
 - **Level**: the coarsest whose tolerance is within `ROAD_LOD_TOLERANCE_PX` - `levelForMetersPerPx`
   on the CPU must agree with the shader's `levelFor`.
 - **2D**: the zoom fixes the level for the view, so the layer draws one quad per occupied cell of
@@ -391,18 +394,22 @@ run it.
   in the vertex stage: a culled box collapses to its centre) - otherwise the big coarse boxes would
   mark everything near the camera. The SDF pass clears the bit as it shades. Terrain depth comes
   from a copy of the depth buffer (`ViewportDepthTextureNode` with a `DepthTexture` of `FloatType`
-  - `DepthStencilFormat` - it must match the reversed-depth + stencil framebuffer or the WebGL2 blit
-    fails). The ray from the camera to the terrain (+`ROAD_DEPTH_BIAS`) is clipped to the grid and
-    marched front to back two levels deep, after iq's bounding volumes
-    (iquilezles.org/articles/sdfbounding): a block that is empty or that the ray crosses above its
-    highest road (+ lift) is skipped in one step; inside a live block, cell by cell, again skipping
-    cells it crosses above. Each segment's surface is a plane (level across, sloped along), met
-    analytically; a road the coarse terrain covers by at most the old slab's lift (`ROAD_BOX`) is
-    drawn at the terrain. The first hit covering the pixel whole ends the march after its cell
-    (min-distance early-out, with slack for the rank pull and ties). Do not march cell by cell
-    without the blocks: grazing rays run out of `maxCellsPerRay` before far roads. The hairline and
-    AA use the pixel's ground footprint stretched by 1/sin(elevation) along the SDF gradient (capped
-    at `maxFootprintStretch`), or roads seen edge-on near the horizon thin out and break up.
+  and `DepthStencilFormat` - it must match the reversed-depth + stencil framebuffer or the WebGL2
+  blit fails). The ray from the camera to the terrain (+`ROAD_DEPTH_BIAS`) is clipped to the grid
+  and marched front to back two levels deep, after iq's bounding volumes
+  (iquilezles.org/articles/sdfbounding): a block that is empty or that the ray crosses above its
+  highest road (+ lift) is skipped in one step; inside a live block, cell by cell, again skipping
+  cells it crosses above. The cell is DDA state (Amanatides-Woo: step `ix`/`iz` across the wall
+  crossed first; after a block skip, the neighbour across its wall, clamped into that block) -
+  never re-derived from `origin + dir * (t + nudge)`: kilometres from the origin a nudge moves the
+  point less than float precision across a wall the ray runs nearly along, the same cell comes
+  back, and the ray crawls until `maxCellsPerRay` runs out (straight cuts through roads). Each
+  segment's surface is a plane (level across, sloped along), met analytically; a road the coarse terrain covers by at most the old slab's lift (`ROAD_BOX`) is
+  drawn at the terrain. The first hit covering the pixel whole ends the march after its cell
+  (min-distance early-out, with slack for the rank pull and ties). Do not march cell by cell
+  without the blocks: grazing rays run out of `maxCellsPerRay` before far roads. The hairline and
+  AA use the pixel's ground footprint stretched by 1/sin(elevation) along the SDF gradient (capped
+  at `maxFootprintStretch`), or roads seen edge-on near the horizon thin out and break up.
 - Measured, road GPU ms over no roads, mesh / sdf. Android phone (WebGL2, 688x760): 2D island
   0.9 / 2.2, 2D town 0.7 / 1.5, 3D overhead 5.3 / 17.0, 3D tilted 10.4 / 17.0, 3D near the ground
   9.4 / 15.9 (before the per-cell pieces, 2D quads and 3D stencil gate, the 2D SDF cost 5.5 and 4.3 ms). 3D
