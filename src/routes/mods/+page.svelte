@@ -154,6 +154,7 @@
                       href={link.url}
                       target="_blank"
                       rel="noreferrer"
+                      data-sveltekit-reload
                       class="text-xs text-blue-600 underline underline-offset-2 hover:text-blue-500 dark:text-blue-400"
                     >
                       {link.label}
