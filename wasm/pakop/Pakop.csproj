@@ -11,10 +11,14 @@
     <WasmMainJSPath>main.js</WasmMainJSPath>
     <InvariantGlobalization>true</InvariantGlobalization>
     <InvariantTimezone>true</InvariantTimezone>
+    <!-- Trimming only runs on `dotnet publish` (pnpm build:pakop), never on `dotnet build`. -->
     <PublishTrimmed>true</PublishTrimmed>
-    <!-- CUE4Parse's ObjectTypeRegistry maps serialized class names to types by
-         reflecting over DefinedTypes; full trimming would silently drop UDataTable. -->
-    <TrimMode>partial</TrimMode>
+    <!-- Full trims every assembly, including CUE4Parse's dependencies (BouncyCastle
+         4.9 → 1.1 MB). CUE4Parse and Newtonsoft.Json stay whole through the
+         TrimmerRootAssembly items below: CUE4Parse's ObjectTypeRegistry maps serialized
+         class names to types by reflecting over DefinedTypes, so trimming it would
+         silently drop UDataTable, and Newtonsoft serializes exports by reflection. -->
+    <TrimMode>full</TrimMode>
     <SuppressTrimAnalysisWarnings>true</SuppressTrimAnalysisWarnings>
     <RunAOTCompilation>false</RunAOTCompilation>
     <DebuggerSupport>false</DebuggerSupport>
