@@ -6,7 +6,7 @@
   import Divider from '#lib/ui/Divider/Divider.svelte';
   import { MarkdownText } from '#lib/ui/MarkdownText/index.ts';
   import { Status } from '#lib/utils/status.ts';
-  import mappings from '#lib/assets/mappings/Mappings718.usmap?url';
+  import mappings from '#lib/assets/mappings/Mappings720.usmap?url';
 
   const title = $derived(
     m['pak.inspect.head']({
