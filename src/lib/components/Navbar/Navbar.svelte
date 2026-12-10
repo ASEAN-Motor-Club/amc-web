@@ -60,6 +60,12 @@
           icon: pakIcon,
           exact: false,
         },
+        {
+          href: '/leaderboard',
+          label: m['leaderboard.title'](),
+          icon: leaderboardIcon,
+          exact: true,
+        },
       ],
     },
     {
@@ -215,6 +221,13 @@
 {#snippet modsIcon(pathMatch: boolean)}
   <NavbarIcon
     class="icon-[material-symbols--extension-outline] group-hover:text-amber-500"
+    {pathMatch}
+  />
+{/snippet}
+
+{#snippet leaderboardIcon(pathMatch: boolean)}
+  <NavbarIcon
+    class="i-material-symbols:leaderboard-outline-rounded group-hover:text-amber-500"
     {pathMatch}
   />
 {/snippet}
