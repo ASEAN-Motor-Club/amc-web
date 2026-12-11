@@ -6,7 +6,7 @@
   import Card from '#lib/ui/Card/Card.svelte';
   import Divider from '#lib/ui/Divider/Divider.svelte';
   import { Status } from '#lib/utils/status.ts';
-  import mappings from '#lib/assets/mappings/Mappings718.usmap?url';
+  import mappings from '#lib/assets/mappings/Mappings720.usmap?url';
   import ExpandableRows from './ExpandableRows.svelte';
 
   interface ConflictEntry {
