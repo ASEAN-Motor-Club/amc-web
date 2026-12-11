@@ -10,7 +10,7 @@
  * Top-level await keeps the public API synchronous after
  * `await import('pakop')`, matching the old wasm-bindgen module.
  */
-import { dotnet } from './bin/Release/net10.0/wwwroot/_framework/dotnet.js';
+import { dotnet } from './bin/Release/net10.0/publish/wwwroot/_framework/dotnet.js';
 
 const { getAssemblyExports, getConfig } = await dotnet.create();
 const managed = (await getAssemblyExports(getConfig().mainAssemblyName)).Pakop.PakopInterop;

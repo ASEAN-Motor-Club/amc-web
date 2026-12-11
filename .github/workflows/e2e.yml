@@ -36,7 +36,7 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: wasm-pkg
-          path: wasm/pakop/bin/Release/net10.0/wwwroot
+          path: wasm/pakop/bin/Release/net10.0/publish/wwwroot
 
       - name: 📦 Install dependencies
         run: pnpm install

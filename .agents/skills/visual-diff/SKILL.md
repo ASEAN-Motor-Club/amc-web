@@ -18,7 +18,7 @@ git checkout - && git stash pop && pnpm build && cp -r build <scratch>/build-bra
 ```
 
 - Needs a `.env` — copy `.env.example` if missing (don't commit it).
-- Needs the pakop WASM output (`pnpm build:pakop`). Without `dotnet`, a stub is enough for screenshots: `mkdir -p wasm/pakop/bin/Release/net10.0/wwwroot/_framework && echo 'export const dotnet = {};' > wasm/pakop/bin/Release/net10.0/wwwroot/_framework/dotnet.js`, and delete `wasm/pakop/bin` afterwards.
+- Needs the pakop WASM output (`pnpm build:pakop`). Without `dotnet`, a stub is enough for screenshots: `mkdir -p wasm/pakop/bin/Release/net10.0/publish/wwwroot/_framework && echo 'export const dotnet = {};' > wasm/pakop/bin/Release/net10.0/publish/wwwroot/_framework/dotnet.js`, and delete `wasm/pakop/bin` afterwards.
 
 ## 2. Serve, screenshot, compare
 

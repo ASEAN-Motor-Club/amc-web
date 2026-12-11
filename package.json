@@ -26,7 +26,7 @@
     "build:storybook": "storybook build",
     "paraglide:compile": "pnpm exec paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide",
     "proto:generate": "buf generate",
-    "build:pakop": "dotnet build wasm/pakop/Pakop.csproj -c Release",
+    "build:pakop": "dotnet publish wasm/pakop/Pakop.csproj -c Release",
     "check:i18n": "inlang check --project ./project.inlang --empty-translations --empty-variants --missing-variables --unknown-variables --missing-markup --missing-variants --missing-selectors",
     "check:i18n:missing": "inlang check --project ./project.inlang --missing-translations --no-fail"
   },
