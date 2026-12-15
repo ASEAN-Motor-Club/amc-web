@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { ShadowNodeMaterial, type Node, type NodeMaterial, type Renderer } from 'three/webgpu';
-import { output, sRGBTransferOETF, vec4 } from 'three/tsl';
+import { MeshBasicNodeMaterial, type Node, type Renderer } from 'three/webgpu';
+import { materialColor, sRGBTransferOETF, vec4 } from 'three/tsl';
 import type { Vector3 } from '#lib/types/index.ts';
 import type { HouseBuildingRotation } from '#lib/api/houseViewer.ts';
 import { ueRotatorToThreeQuaternion } from '#lib/components/HouseViewer/coords.ts';
@@ -16,8 +16,6 @@ import {
   HOUSE_MODEL_SHOW_DISTANCE_M,
   HOUSE_SHADOW_MAP_SIZE,
   HOUSE_SHADOW_MAX_REACH_M,
-  HOUSE_SHADOW_CATCHER_OPACITY,
-  HOUSE_SHADOW_CATCHER_RENDER_ORDER,
   HOUSE_SHADOW_NORMAL_BIAS,
 } from './constants.ts';
 import { metersPerCssPx } from './view.ts';
@@ -75,13 +73,13 @@ const hasModel = (entry: HouseEntry): boolean => !entry.worldBounds.isEmpty();
  * The houses' own buildings, drawn once the camera comes close: each near house's placement is
  * fetched once through the injected loader (the house viewer's endpoint and cache), every distinct
  * GLB is loaded once per scene and cloned per building, at its game position. While a house shows,
- * its dot and label are hidden (`PoiManager.setReplaced`) and the sun casts shadows from a box
+ * its dot and label are hidden (`PoiManager.setReplaced`). In 3D the sun casts shadows from a box
  * fitted to the houses on show.
  *
- * In the 2D view (`flat`) the map is unlit, depth-tests nothing and is display-referred, so the
- * houses there are lit by lights only they react to, sit with their plot on the y = 0 ground, draw
- * in the transparent pass after the tiles and roads, encode their own output to sRGB, and throw
- * their shadow onto a transparent catcher plane (the tiles cannot receive one).
+ * The 2D view (`flat`) is an unlit, display-referred map that depth-tests nothing, and the houses
+ * there match it: unlit (their texture colour as is, no light, no shadow - shading made them stand
+ * out of the flat map), with their plot on the y = 0 ground, drawn in the transparent pass after
+ * the tiles and roads, encoding their own output to sRGB.
  */
 export function createHouseModelLayer({
   scene,
@@ -97,7 +95,8 @@ export function createHouseModelLayer({
   meta: TilesMeta;
   camera: THREE.PerspectiveCamera | THREE.OrthographicCamera;
   renderer: Renderer;
-  sun: THREE.DirectionalLight;
+  /** 3D: the sun, which casts the houses' shadows. 2D draws unlit, with none. */
+  sun: THREE.DirectionalLight | undefined;
   poiManager: PoiManager;
   invalidate: () => void;
   /** The 2D view: its zoom and the point it looks at. Houses then show by zoom, not distance. */
@@ -141,18 +140,31 @@ export function createHouseModelLayer({
   }
 
   /**
-   * 2D: the same material as a node material that draws after the (depth-less, translucent) tiles
-   * and encodes its lit result to sRGB itself, since the flat scene has no output transform.
+   * 2D: an unlit copy of the material, like the flat map's tiles, that draws after the (depth-less,
+   * translucent) tiles and encodes its colour to sRGB itself, since the flat scene has no output
+   * transform.
    */
-  function flatMaterial(source: THREE.Material): NodeMaterial {
-    const material = renderer.library.fromMaterial(source);
-    if (material !== source) source.dispose();
+  function flatMaterial(source: THREE.Material): MeshBasicNodeMaterial {
+    const lit = source as THREE.MeshStandardMaterial;
+    const material = new MeshBasicNodeMaterial({
+      map: lit.map,
+      alphaMap: lit.alphaMap,
+      color: lit.color,
+      opacity: lit.opacity,
+      alphaTest: lit.alphaTest,
+      side: lit.side,
+      vertexColors: lit.vertexColors,
+    });
+    source.dispose();
     material.transparent = true;
     material.depthWrite = true;
     material.depthTest = true;
     material.fog = false;
     material.toneMapped = false;
-    material.outputNode = vec4(sRGBTransferOETF(output.rgb) as Node<'vec3'>, output.a);
+    // Unlit: the colour is the (texture × colour) base itself, so encoding that is the whole output.
+    // Typed vec3, but with a map it is the vec4 product, alpha included (decals, letters).
+    const base = materialColor as unknown as Node<'vec4'>;
+    material.colorNode = vec4(sRGBTransferOETF(base.rgb) as Node<'vec3'>, base.a);
     return material;
   }
 
@@ -248,41 +260,30 @@ export function createHouseModelLayer({
     }
   }
 
-  // ---- shadows: only while a house shows; the box hugs the houses on show. ----
-  renderer.shadowMap.enabled = true;
-  sun.shadow.mapSize.set(HOUSE_SHADOW_MAP_SIZE, HOUSE_SHADOW_MAP_SIZE);
-  sun.shadow.normalBias = HOUSE_SHADOW_NORMAL_BIAS;
-  const sunDirection = sun.position.clone().sub(sun.target.position).normalize();
+  // ---- shadows (3D): only while a house shows; the box hugs the houses on show. ----
+  if (sun) {
+    renderer.shadowMap.enabled = true;
+    sun.shadow.mapSize.set(HOUSE_SHADOW_MAP_SIZE, HOUSE_SHADOW_MAP_SIZE);
+    sun.shadow.normalBias = HOUSE_SHADOW_NORMAL_BIAS;
+  }
+  const sunDirection = sun
+    ? sun.position.clone().sub(sun.target.position).normalize()
+    : new THREE.Vector3(0, 1, 0);
   const sunElevation = Math.asin(THREE.MathUtils.clamp(sunDirection.y, -1, 1));
   let shadowDirty = false;
   const _union = new THREE.Box3();
   const _centre = new THREE.Vector3();
   const _sphere = new THREE.Sphere();
 
-  /** 2D: the ground the shadows fall on, sized to the shadow box. */
-  let catcher: THREE.Mesh<THREE.PlaneGeometry, ShadowNodeMaterial> | undefined;
-  if (flat) {
-    const material = new ShadowNodeMaterial({
-      opacity: HOUSE_SHADOW_CATCHER_OPACITY,
-      depthWrite: false,
-    });
-    material.toneMapped = false;
-    catcher = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), material);
-    catcher.receiveShadow = true;
-    catcher.renderOrder = HOUSE_SHADOW_CATCHER_RENDER_ORDER;
-    catcher.visible = false;
-    root.add(catcher);
-  }
-
   function fitShadow(): void {
     shadowDirty = false;
+    if (!sun) return;
     _union.makeEmpty();
     for (const entry of entries.values()) {
       if (entry.group.parent && hasModel(entry)) _union.union(entry.worldBounds);
     }
     if (_union.isEmpty()) {
       sun.castShadow = false;
-      if (catcher) catcher.visible = false;
       return;
     }
     _union.getCenter(_centre);
@@ -306,11 +307,6 @@ export function createHouseModelLayer({
     shadowCamera.far = reach * 5;
     shadowCamera.updateProjectionMatrix();
     sun.castShadow = true;
-    if (catcher) {
-      catcher.position.set(_centre.x, 0, _centre.z);
-      catcher.scale.set(reach * 2, 1, reach * 2);
-      catcher.visible = true;
-    }
   }
 
   // ---- per tick ----
@@ -406,9 +402,7 @@ export function createHouseModelLayer({
     dispose() {
       disposed = true;
       scene.remove(root);
-      sun.castShadow = false;
-      catcher?.geometry.dispose();
-      catcher?.material.dispose();
+      if (sun) sun.castShadow = false;
       entries.clear();
       // Clones share their source's geometry and materials: freeing the sources frees them.
       for (const gltf of loaded) disposeObject(gltf.scene);

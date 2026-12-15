@@ -251,15 +251,14 @@ the ground.
   on the building behave like the dot. A dot under the pointer still wins. No label up close: one
   floating over the building read badly.
 - **2D** (`flat`): houses show from view zoom `HOUSE_MODEL_FLAT_MIN_ZOOM` (out below
-  `HOUSE_MODEL_FLAT_HIDE_ZOOM`) within the view's half-diagonal of its centre, seen straight down.
-  The flat map is unlit, depth-tests nothing and is display-referred, so: the scene gets the 3D
-  map's hemisphere light and sun (only the houses react to them); each house group is lowered so
-  its plot sits on y = 0; every material becomes a node material (`renderer.library.fromMaterial`)
-  that is `transparent` (drawn after the translucent tiles, `HOUSE_MODEL_FLAT_RENDER_ORDER`, over
-  the roads) yet writes and tests depth among the houses, and whose `outputNode` sRGB-encodes the
-  lit colour itself. Shadows fall on a `ShadowNodeMaterial` catcher plane sized to the shadow box
-  (the tiles are basic materials and receive none).
-- **Shadows**: the renderer's shadow map is on and the terrain patches `receiveShadow`, but
+  `HOUSE_MODEL_FLAT_HIDE_ZOOM`) within the view's half-diagonal of its centre, seen straight down,
+  and look as flat as the map: every material becomes an unlit `MeshBasicNodeMaterial` (texture
+  and colour as they are) - no lights, no shadows; shading made them stand out of the flat tiles.
+  The flat map depth-tests nothing and is display-referred, so each house group is lowered so its
+  plot sits on y = 0, the materials are `transparent` (drawn after the translucent tiles,
+  `HOUSE_MODEL_FLAT_RENDER_ORDER`, over the roads) yet write and test depth among the houses, and
+  their `outputNode` sRGB-encodes the colour itself.
+- **Shadows (3D)**: the renderer's shadow map is on and the terrain patches `receiveShadow`, but
   the sun casts only while a house shows; its shadow camera is fitted to the shown houses' bounds
   plus the shadow the tallest one throws (`HOUSE_SHADOW_MAX_REACH_M`), and only refitted when the
   set or a bound changes, so panning does not shimmer. Moving the sun keeps its direction.

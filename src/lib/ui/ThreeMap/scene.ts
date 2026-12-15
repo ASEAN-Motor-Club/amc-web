@@ -311,13 +311,6 @@ export function createThreeMapScene(
     flat: isOrtho,
     invalidate,
   });
-  // 2D: the houses up close are the only lit things on the flat map, so they bring their own light
-  // (the tiles and overlays are unlit and ignore it): the 3D map's, from the same sun.
-  if (!sun) {
-    scene.add(new THREE.HemisphereLight(0xbfe0ff, 0x4a3d2a, 8));
-    sun = createSun();
-    scene.add(sun, sun.target);
-  }
   const houseModels = createHouseModelLayer({
     scene,
     meta,

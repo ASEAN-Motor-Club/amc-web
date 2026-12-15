@@ -218,10 +218,6 @@ export const HOUSE_MODEL_FLAT_MIN_ZOOM = 7;
 export const HOUSE_MODEL_FLAT_HIDE_ZOOM = 6.75;
 /** 2D draw order: over the roads (0.1-0.13), under delivery lines (0.5) and dots (1+). */
 export const HOUSE_MODEL_FLAT_RENDER_ORDER = 0.3;
-/** 2D: the transparent ground that catches the houses' shadows, just under them. */
-export const HOUSE_SHADOW_CATCHER_RENDER_ORDER = 0.29;
-/** 2D: how dark a full shadow on the catcher is. */
-export const HOUSE_SHADOW_CATCHER_OPACITY = 0.35;
 /** At most this many houses are drawn at once, nearest first (GPU memory, shadow box size). */
 export const HOUSE_MODEL_MAX_SHOWN = 12;
 /** Shadow map side for the house shadows; the box is fitted to the houses on show. */
