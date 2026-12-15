@@ -1,13 +1,23 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { MeshBasicNodeMaterial, type Node, type Renderer } from 'three/webgpu';
-import { materialColor, sRGBTransferOETF, vec4 } from 'three/tsl';
+import {
+  MeshBasicNodeMaterial,
+  MeshLambertNodeMaterial,
+  type Node,
+  type Renderer,
+} from 'three/webgpu';
+import { max, sRGBTransferOETF, texture, uv, vec4 } from 'three/tsl';
 import type { Vector3 } from '#lib/types/index.ts';
 import type { HouseBuildingRotation } from '#lib/api/houseViewer.ts';
 import { ueRotatorToThreeQuaternion } from '#lib/components/HouseViewer/coords.ts';
 import type { TilesMeta } from './three-map-types.ts';
 import { gameCoordToWorld } from './coords.ts';
 import {
+  COLOR_MAX_ZOOM,
+  HOUSE_FLAT_AMBIENT_INTENSITY,
+  HOUSE_FLAT_MAX_TEXTURE_PX,
+  HOUSE_FLAT_SAMPLES,
+  HOUSE_FLAT_TILE_PX,
   HOUSE_MODEL_FLAT_HIDE_ZOOM,
   HOUSE_MODEL_FLAT_MIN_ZOOM,
   HOUSE_MODEL_FLAT_RENDER_ORDER,
@@ -76,10 +86,13 @@ const hasModel = (entry: HouseEntry): boolean => !entry.worldBounds.isEmpty();
  * its dot and label are hidden (`PoiManager.setReplaced`). In 3D the sun casts shadows from a box
  * fitted to the houses on show.
  *
- * The 2D view (`flat`) is an unlit, display-referred map that depth-tests nothing, and the houses
- * there match it: unlit (their texture colour as is, no light, no shadow - shading made them stand
- * out of the flat map), with their plot on the y = 0 ground, drawn in the transparent pass after
- * the tiles and roads, encoding their own output to sRGB.
+ * The 2D view (`flat`) is an unlit map of z5 colour tiles, magnified with bilinear filtering, and
+ * the houses there match it: they live in a scene of their own, lit by an ambient light only (no
+ * direction, so no shading and no shadow - those made them stand out of the flat map), and are
+ * rendered from straight above into a small texture with ONE pixel per z5 tile texel, aligned to
+ * the tiles' texel grid. A quad on the map shows that texture with the tiles' filtering, so a house
+ * is exactly as coarse as the ground under it. The texture is redrawn only when the houses on show
+ * change (one appears, goes, or a model lands); panning and zooming cost nothing.
  */
 export function createHouseModelLayer({
   scene,
@@ -104,7 +117,12 @@ export function createHouseModelLayer({
 }): HouseModelLayer {
   const root = new THREE.Group();
   root.name = 'houseModels';
-  scene.add(root);
+  // 2D: the houses are drawn into a texture from a scene of their own (see `renderFlat`).
+  const houseScene = flat ? new THREE.Scene() : scene;
+  houseScene.add(root);
+  if (flat) {
+    houseScene.add(new THREE.AmbientLight(0xffffff, HOUSE_FLAT_AMBIENT_INTENSITY));
+  }
 
   const entries = new Map<string, HouseEntry>();
   let loader: HouseModelLoader | undefined;
@@ -127,10 +145,7 @@ export function createHouseModelLayer({
           object.userData.helper = material.transparent;
           object.castShadow = !material.transparent;
           object.receiveShadow = true;
-          if (flat) {
-            object.material = flatMaterial(material);
-            object.renderOrder = HOUSE_MODEL_FLAT_RENDER_ORDER;
-          }
+          if (flat) object.material = flatMaterial(material);
         });
         return gltf;
       });
@@ -140,13 +155,13 @@ export function createHouseModelLayer({
   }
 
   /**
-   * 2D: an unlit copy of the material, like the flat map's tiles, that draws after the (depth-less,
-   * translucent) tiles and encodes its colour to sRGB itself, since the flat scene has no output
-   * transform.
+   * 2D: a Lambert copy of the material, for the houses' own scene whose only light is an ambient
+   * one (no direction, so no shading or shadow: as flat as the tiles, just brighter than the bare
+   * texture). It writes linear colour into the house texture; the map quad encodes it.
    */
-  function flatMaterial(source: THREE.Material): MeshBasicNodeMaterial {
+  function flatMaterial(source: THREE.Material): MeshLambertNodeMaterial {
     const lit = source as THREE.MeshStandardMaterial;
-    const material = new MeshBasicNodeMaterial({
+    const material = new MeshLambertNodeMaterial({
       map: lit.map,
       alphaMap: lit.alphaMap,
       color: lit.color,
@@ -155,16 +170,11 @@ export function createHouseModelLayer({
       side: lit.side,
       vertexColors: lit.vertexColors,
     });
+    material.transparent = lit.transparent;
+    material.depthWrite = lit.depthWrite;
     source.dispose();
-    material.transparent = true;
-    material.depthWrite = true;
-    material.depthTest = true;
     material.fog = false;
     material.toneMapped = false;
-    // Unlit: the colour is the (texture × colour) base itself, so encoding that is the whole output.
-    // Typed vec3, but with a map it is the vec4 product, alpha included (decals, letters).
-    const base = materialColor as unknown as Node<'vec4'>;
-    material.colorNode = vec4(sRGBTransferOETF(base.rgb) as Node<'vec3'>, base.a);
     return material;
   }
 
@@ -271,12 +281,15 @@ export function createHouseModelLayer({
     : new THREE.Vector3(0, 1, 0);
   const sunElevation = Math.asin(THREE.MathUtils.clamp(sunDirection.y, -1, 1));
   let shadowDirty = false;
+  /** 2D: the house texture needs redrawing (same triggers as the shadow fit). */
+  let flatDirty = false;
   const _union = new THREE.Box3();
   const _centre = new THREE.Vector3();
   const _sphere = new THREE.Sphere();
 
   function fitShadow(): void {
     shadowDirty = false;
+    flatDirty = true;
     if (!sun) return;
     _union.makeEmpty();
     for (const entry of entries.values()) {
@@ -363,6 +376,100 @@ export function createHouseModelLayer({
       poiManager.setReplaced(entry.site.id, entry.near && hasModel(entry));
     }
     if (shadowDirty) fitShadow();
+    if (flat && flatDirty) renderFlat();
+  }
+
+  // ---- 2D: the houses at the z5 tiles' resolution. ----
+  /** World meters per z5 colour texel: the flat map's finest ground detail. */
+  const texel = meta.widthMeters / (2 ** COLOR_MAX_ZOOM * HOUSE_FLAT_TILE_PX);
+  let flatTarget: THREE.RenderTarget | undefined;
+  let flatQuad: THREE.Mesh<THREE.PlaneGeometry, MeshBasicNodeMaterial> | undefined;
+  const flatCamera = new THREE.OrthographicCamera();
+  // Straight down, north (-Z) up: the texture's top row is the northern edge.
+  flatCamera.up.set(0, 0, -1);
+  if (flat) {
+    flatTarget = new THREE.RenderTarget(1, 1, {
+      samples: HOUSE_FLAT_SAMPLES,
+      type: THREE.HalfFloatType,
+      depthBuffer: true,
+    });
+    const houses = flatTarget.texture;
+    // Like the flat tiles: bilinear, no mipmaps.
+    houses.minFilter = THREE.LinearFilter;
+    houses.magFilter = THREE.LinearFilter;
+    houses.generateMipmaps = false;
+    // three samples render targets the same way up on every backend: row 0 is the camera's bottom
+    // (south) edge, and the plane's v runs the other way once laid flat.
+    const sample = texture(houses, uv().flipY());
+    const material = new MeshBasicNodeMaterial({
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      fog: false,
+      toneMapped: false,
+    });
+    // The texture holds linear colour, premultiplied by the coverage MSAA resolved against the
+    // clear: un-premultiply, then encode like everything else on the display-referred flat map.
+    const rgb = sample.rgb.div(max(sample.a, 1e-4));
+    material.colorNode = vec4(sRGBTransferOETF(rgb) as Node<'vec3'>, sample.a);
+    flatQuad = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), material);
+    flatQuad.renderOrder = HOUSE_MODEL_FLAT_RENDER_ORDER;
+    flatQuad.visible = false;
+    scene.add(flatQuad);
+  }
+  const _clear = new THREE.Color();
+  const _flatUnion = new THREE.Box3();
+
+  function renderFlat(): void {
+    flatDirty = false;
+    if (!flatTarget || !flatQuad) return;
+    _flatUnion.makeEmpty();
+    for (const entry of entries.values()) {
+      if (entry.group.parent === root && hasModel(entry)) _flatUnion.union(entry.worldBounds);
+    }
+    flatQuad.visible = false;
+    invalidate();
+    if (_flatUnion.isEmpty()) return;
+    // Snap the box outward to the z5 texel grid, so every texture pixel is one ground texel.
+    const halfW = meta.widthMeters / 2;
+    const halfH = meta.heightMeters / 2;
+    const x0 = Math.floor((_flatUnion.min.x + halfW) / texel) * texel - halfW;
+    const x1 = Math.ceil((_flatUnion.max.x + halfW) / texel) * texel - halfW;
+    const z0 = Math.floor((_flatUnion.min.z + halfH) / texel) * texel - halfH;
+    const z1 = Math.ceil((_flatUnion.max.z + halfH) / texel) * texel - halfH;
+    const cols = Math.round((x1 - x0) / texel);
+    const rows = Math.round((z1 - z0) / texel);
+    if (cols > HOUSE_FLAT_MAX_TEXTURE_PX || rows > HOUSE_FLAT_MAX_TEXTURE_PX) return;
+    const width = x1 - x0;
+    const depth = z1 - z0;
+    const cx = (x0 + x1) / 2;
+    const cz = (z0 + z1) / 2;
+    flatTarget.setSize(cols, rows);
+    Object.assign(flatCamera, {
+      left: -width / 2,
+      right: width / 2,
+      top: depth / 2,
+      bottom: -depth / 2,
+      near: 1,
+      far: _flatUnion.max.y - _flatUnion.min.y + 2,
+    });
+    flatCamera.position.set(cx, _flatUnion.max.y + 1, cz);
+    flatCamera.lookAt(cx, _flatUnion.min.y, cz);
+    flatCamera.updateProjectionMatrix();
+    flatCamera.updateMatrixWorld();
+
+    renderer.getClearColor(_clear);
+    const clearAlpha = renderer.getClearAlpha();
+    const previous = renderer.getRenderTarget();
+    renderer.setClearColor(0x000000, 0);
+    renderer.setRenderTarget(flatTarget);
+    renderer.render(houseScene, flatCamera);
+    renderer.setRenderTarget(previous);
+    renderer.setClearColor(_clear, clearAlpha);
+
+    flatQuad.position.set(cx, 0, cz);
+    flatQuad.scale.set(width, 1, depth);
+    flatQuad.visible = true;
   }
 
   // ---- picking: the shown houses' meshes, nearest hit. ----
@@ -401,7 +508,13 @@ export function createHouseModelLayer({
     pick,
     dispose() {
       disposed = true;
-      scene.remove(root);
+      houseScene.remove(root);
+      if (flatQuad) {
+        scene.remove(flatQuad);
+        flatQuad.geometry.dispose();
+        flatQuad.material.dispose();
+      }
+      flatTarget?.dispose();
       if (sun) sun.castShadow = false;
       entries.clear();
       // Clones share their source's geometry and materials: freeing the sources frees them.

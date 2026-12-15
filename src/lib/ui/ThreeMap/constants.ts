@@ -218,6 +218,15 @@ export const HOUSE_MODEL_FLAT_MIN_ZOOM = 7;
 export const HOUSE_MODEL_FLAT_HIDE_ZOOM = 6.75;
 /** 2D draw order: over the roads (0.1-0.13), under delivery lines (0.5) and dots (1+). */
 export const HOUSE_MODEL_FLAT_RENDER_ORDER = 0.3;
+/** 2D: the ambient light the houses are lit by (the only light of their own scene, see houseModels.ts).
+ * Lambert reflects ambient irradiance × albedo / π, so π shows the bare texture; above it brightens. */
+export const HOUSE_FLAT_AMBIENT_INTENSITY = Math.PI * 1.4;
+/** 2D: side of a z5 colour tile in texels; the houses are drawn at one pixel per texel. */
+export const HOUSE_FLAT_TILE_PX = 256;
+/** 2D: MSAA samples for the house texture, so its edges blend like the tiles' downsampled ones. */
+export const HOUSE_FLAT_SAMPLES = 4;
+/** 2D: largest house texture side; a spread of houses wider than this (~5.5 km) is not drawn. */
+export const HOUSE_FLAT_MAX_TEXTURE_PX = 2048;
 /** At most this many houses are drawn at once, nearest first (GPU memory, shadow box size). */
 export const HOUSE_MODEL_MAX_SHOWN = 12;
 /** Shadow map side for the house shadows; the box is fitted to the houses on show. */

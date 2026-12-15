@@ -251,13 +251,19 @@ the ground.
   on the building behave like the dot. A dot under the pointer still wins. No label up close: one
   floating over the building read badly.
 - **2D** (`flat`): houses show from view zoom `HOUSE_MODEL_FLAT_MIN_ZOOM` (out below
-  `HOUSE_MODEL_FLAT_HIDE_ZOOM`) within the view's half-diagonal of its centre, seen straight down,
-  and look as flat as the map: every material becomes an unlit `MeshBasicNodeMaterial` (texture
-  and colour as they are) - no lights, no shadows; shading made them stand out of the flat tiles.
-  The flat map depth-tests nothing and is display-referred, so each house group is lowered so its
-  plot sits on y = 0, the materials are `transparent` (drawn after the translucent tiles,
-  `HOUSE_MODEL_FLAT_RENDER_ORDER`, over the roads) yet write and test depth among the houses, and
-  their `outputNode` sRGB-encodes the colour itself.
+  `HOUSE_MODEL_FLAT_HIDE_ZOOM`) within the view's half-diagonal of its centre, and look like the
+  flat map: as coarse as its z5 tiles and evenly lit. They live in a scene of their own, lit only by
+  an `AmbientLight` (`HOUSE_FLAT_AMBIENT_INTENSITY`, Lambert copies of the materials: no direction,
+  so no shading or shadow), each group lowered so its plot sits on y = 0. That scene is rendered
+  straight down into a render target with ONE pixel per z5 colour texel (`HOUSE_FLAT_TILE_PX` per
+  tile, `HOUSE_FLAT_SAMPLES` MSAA, linear half-float), its box snapped outward to the tiles' texel
+  grid, and a quad on the map shows it with the tiles' bilinear filtering
+  (`HOUSE_MODEL_FLAT_RENDER_ORDER`: over the roads, under delivery lines and dots). The quad
+  un-premultiplies the MSAA coverage and sRGB-encodes, since the flat map is display-referred. Its
+  UV is flipped: three samples render targets the same way up on every backend, and the plane's
+  v runs the other way once laid flat. The texture is redrawn only when the houses on show change
+  (`renderFlat`, same triggers as the shadow fit); panning and zooming cost nothing. Picking still
+  raycasts the real meshes in the house scene.
 - **Shadows (3D)**: the renderer's shadow map is on and the terrain patches `receiveShadow`, but
   the sun casts only while a house shows; its shadow camera is fitted to the shown houses' bounds
   plus the shadow the tallest one throws (`HOUSE_SHADOW_MAX_REACH_M`), and only refitted when the
