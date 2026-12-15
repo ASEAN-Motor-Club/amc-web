@@ -65,7 +65,7 @@ const HOUSE_VIEWER_STALE_MS = 5 * 60 * 1000;
  * served `immutable` for a year, which makes this the only way to evict a retextured ground —
  * bump it together with the backend setting.
  */
-const GROUND_TEXTURE_VERSION = 2;
+const GROUND_TEXTURE_VERSION = 3;
 
 export const houseViewerQueryOptions = (input: QueryParam<HouseViewerQueryInput>) => () => {
   const { housingKey, options } = input();
