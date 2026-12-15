@@ -43,6 +43,7 @@
   import type { MapViewState } from '#lib/ui/ThreeMap/view.ts';
   import { PoiState } from '#lib/ui/ThreeMap/poi.ts';
   import type { PoiMarker, PoiInput } from '#lib/ui/ThreeMap/poiManager.ts';
+  import type { HouseModelLoader } from '#lib/ui/ThreeMap/houseModels.ts';
   import { m } from '#messages';
   import type { Vector2, Vector3 } from '#lib/types/index.ts';
   import { isMouse, isSm } from '#lib/utils/media.svelte.ts';
@@ -79,6 +80,8 @@
     roadData?: Road[];
     /** Lines to draw around the hovered or locked delivery point */
     deliveryLineData?: DeliveryLineData;
+    /** Fetches a house's placed buildings; the 3D view draws them instead of the dot up close */
+    loadHouseModels?: HouseModelLoader;
     /** Point to highlight and lock the map onto, driven by the URL */
     selection?: MapSelection;
     /** Whether the coordinate picker is armed: clicks report their game coordinate instead of selecting */
@@ -105,6 +108,7 @@
     shortcutZoneData,
     roadData = [],
     deliveryLineData,
+    loadHouseModels,
     selection,
     pickMode,
     pickPoint,
@@ -297,6 +301,15 @@
       const owner = houseData?.[(marker.info as House).name]?.ownerName;
       pm.setLabel(marker.id, show ? (owner ?? m['housing.vacant']()) : '');
     }
+  });
+
+  // ---- 3D house models: the visible house markers' buildings, up close. ----
+  $effect(() => {
+    if (!three?.houseModels) return;
+    three.houseModels.setHouses(housePois.map((poi) => ({ id: poi.id, coord: poi.coord })));
+  });
+  $effect(() => {
+    three?.houseModels?.setLoader(loadHouseModels);
   });
 
   // ---- ground overlays: area names, delivery lines, shortcut zones. ----

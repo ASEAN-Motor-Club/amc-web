@@ -206,6 +206,21 @@ export const TIME_OF_DAY_MS = 57_600_000;
 export const SUN_DISTANCE = 20000;
 export const TILE_UPDATE_INTERVAL_MS = 150;
 
+// ---- 3D house models (houseModels.ts, 3D view only) ----
+
+/** A house's buildings load and replace its dot once the camera is this close to the plot. */
+export const HOUSE_MODEL_SHOW_DISTANCE_M = 350;
+/** ...and go again past this (hysteresis, so a house on the edge does not flicker). */
+export const HOUSE_MODEL_HIDE_DISTANCE_M = 420;
+/** At most this many houses are drawn at once, nearest first (GPU memory, shadow box size). */
+export const HOUSE_MODEL_MAX_SHOWN = 12;
+/** Shadow map side for the house shadows; the box is fitted to the houses on show. */
+export const HOUSE_SHADOW_MAP_SIZE = 2048;
+/** Pushes shadow lookups off the surface along its normal (acne on walls and terrain). */
+export const HOUSE_SHADOW_NORMAL_BIAS = 0.05;
+/** Longest shadow the box makes room for beyond the houses, meters (low sun). */
+export const HOUSE_SHADOW_MAX_REACH_M = 60;
+
 // ---- track editor overlays (EditorThreeMap) ----
 
 /** Waypoint dots are visible from far away and fade out as the camera closes in, like an

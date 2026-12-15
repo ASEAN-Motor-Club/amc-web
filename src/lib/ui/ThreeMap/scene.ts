@@ -30,6 +30,7 @@ import { createAreaBoundLayer, type AreaBoundLayer } from './areaBounds.ts';
 import { createDeliveryLineLayer, type DeliveryLineLayer } from './deliveryLines.ts';
 import { createShortcutZoneLayer, type ShortcutZoneLayer } from './shortcutZones.ts';
 import { createRoadLayer, type SwitchableRoadLayer } from './roads.ts';
+import { createHouseModelLayer, type HouseModelLayer } from './houseModels.ts';
 import { makeDisplayColor, viewportScale, type ViewportScale } from './poi.ts';
 import { pxToWorldXZ, topDownDistance, type MapViewState } from './view.ts';
 import { getViewBufferSize, setViewRect } from './viewRect.ts';
@@ -64,6 +65,8 @@ export interface ThreeMapScene {
   deliveryLines: DeliveryLineLayer;
   /** The game's road network, drawn like its own map. */
   roads: SwitchableRoadLayer;
+  /** The houses' own buildings up close, standing in for their dots (3D only). */
+  houseModels: HouseModelLayer | undefined;
   /** Tile-height sampler for extra ground overlays (delivery lines, editor gates). */
   groundHeights: GroundHeights;
   /** Sprite screen metrics for the current drawing buffer (dot/label sizing). */
@@ -199,6 +202,7 @@ export function createThreeMapScene(
   let ortho: OrthoRig | undefined;
   let rig: CameraRig;
   let perspectiveRig: PerspectiveRig | undefined;
+  let sun: THREE.DirectionalLight | undefined;
   if (isOrtho) {
     ortho = createOrthoRig(renderer, meta, {
       size,
@@ -214,7 +218,7 @@ export function createThreeMapScene(
     rig = perspectiveRig;
     scene.fog = new THREE.Fog(backgroundColor, FOG_NEAR, FOG_FAR);
     scene.add(new THREE.HemisphereLight(0xbfe0ff, 0x4a3d2a, 8));
-    const sun = new THREE.DirectionalLight(0xfff3df, 6);
+    sun = new THREE.DirectionalLight(0xfff3df, 6);
     // Motor Town's sun at TIME_OF_DAY_MS. World axes are north = -Z, east = +X, so the light
     // sits at (cos el·sin az, sin el, -cos el·cos az) × distance.
     const { azimuth, elevation } = motorTownSun(TIME_OF_DAY_MS / 3_600_000);
@@ -317,6 +321,19 @@ export function createThreeMapScene(
     flat: isOrtho,
     invalidate,
   });
+  const houseModels =
+    !isOrtho && sun
+      ? createHouseModelLayer({
+          scene,
+          meta,
+          camera: camera as THREE.PerspectiveCamera,
+          renderer,
+          sun,
+          poiManager,
+          invalidate,
+        })
+      : undefined;
+  poiManager.setModelPick(houseModels?.pick);
   // Things that animate on their own keep the scene drawing while they run.
   const animating = new Set<string>();
   const deliveryLines = createDeliveryLineLayer({
@@ -455,6 +472,7 @@ export function createThreeMapScene(
       refreshVisibleTiles();
     }
     cameraMoved = false;
+    houseModels?.update();
     areaLabels.update();
     areaBounds.update();
     shortcutZones.update();
@@ -505,6 +523,7 @@ export function createThreeMapScene(
     shortcutZones,
     deliveryLines,
     roads,
+    houseModels,
     groundHeights,
     viewport: getViewport,
     viewSize: size,
@@ -558,6 +577,7 @@ export function createThreeMapScene(
       shortcutZones.dispose();
       deliveryLines.dispose();
       roads.dispose();
+      houseModels?.dispose();
       groundHeights.dispose();
       tileManager.dispose();
       renderer.dispose();

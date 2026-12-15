@@ -20,6 +20,9 @@
   import { createTeleportsQuery } from '#lib/api/teleport.ts';
   import { mergeTeleportPoints } from './teleport.ts';
   import { createShortcutZonesQuery } from '#lib/api/shortcutZone.ts';
+  import { houseViewerQueryOptions } from '#lib/api/houseViewer.ts';
+  import type { HouseModelLoader } from '#lib/ui/ThreeMap/houseModels.ts';
+  import { useQueryClient } from '@tanstack/svelte-query';
   import { loadRoads, type Road } from '#lib/data/road.ts';
   import { m } from '#messages';
   import { pinsSchema, type Pins } from '#lib/schema/pin.ts';
@@ -59,6 +62,13 @@
   const teleportsQuery = createTeleportsQuery();
   const teleportData = $derived(mergeTeleportPoints(teleportsQuery.data ?? []));
   const haveTeleports = $derived(teleportData.length > 0);
+
+  // The 3D map draws a house's own buildings up close: same endpoint and cache as /house/<key>.
+  const queryClient = useQueryClient();
+  const loadHouseModels: HouseModelLoader = async (housingKey) => {
+    const data = await queryClient.query(houseViewerQueryOptions(() => ({ housingKey }))());
+    return data.buildings;
+  };
 
   const shortcutZonesQuery = createShortcutZonesQuery();
   const shortcutZoneData = $derived(shortcutZonesQuery.data ?? []);
@@ -494,6 +504,7 @@
     {shortcutZoneData}
     {roadData}
     {deliveryLineData}
+    {loadHouseModels}
     {selection}
     {pickMode}
     pickPoint={pickCoord}

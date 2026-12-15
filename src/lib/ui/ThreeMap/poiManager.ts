@@ -68,6 +68,8 @@ export interface PoiMarker {
   visible: boolean;
   /** Resident LOD gate: true when the marker sits in the z5 ring. */
   lodOk: boolean;
+  /** Its 3D model stands in for the dot and label (houses up close, `houseModels.ts`). */
+  replaced: boolean;
   /** Which instanced quad group (palette) draws this marker, and its slot in
    * that group's buffers - maintained by makeMarker/setPoisFor/refreshGroup. */
   groupKey: string;
@@ -100,6 +102,12 @@ export interface PoiManager {
   setViewZoom: (zoom: number | undefined) => void;
   setViewport: () => void;
   setLabel: (id: string, text: string) => void;
+  /** Hides a marker's dot and label while a 3D model stands in for it (it stays in `markersOf`,
+   * and `pick` reaches it through the model pick instead). */
+  setReplaced: (id: string, replaced: boolean) => void;
+  /** Hit test for whatever stands in for replaced dots, consulted when no dot is under the
+   * pointer: returns the marker id under canvas CSS px `x`, `y`. */
+  setModelPick: (pick: ((x: number, y: number) => string | undefined) | undefined) => void;
   dispose: () => void;
 }
 
@@ -234,7 +242,7 @@ export function createPoiManager(
 
   /** A marker draws when user-visible AND, for residents, inside the finest ring. */
   function draws(marker: PoiMarker): boolean {
-    return marker.visible && (isResident(marker) ? marker.lodOk : true);
+    return marker.visible && !marker.replaced && (isResident(marker) ? marker.lodOk : true);
   }
 
   function isResident(marker: PoiMarker): boolean {
@@ -283,6 +291,7 @@ export function createPoiManager(
       vacant: input.vacant,
       visible: true,
       lodOk: true,
+      replaced: false,
       groupKey: group.key,
       slot: group.ids.length,
       state: PoiState.Normal,
@@ -429,11 +438,29 @@ export function createPoiManager(
     }
   }
 
+  let modelPick: ((x: number, y: number) => string | undefined) | undefined;
+
   function pick(x: number, y: number): PoiMarker | null {
     getViewCssSize(renderer, _viewCss);
     if (_viewCss.x === 0 || _viewCss.y === 0) return null;
     ensurePickGrid(_viewCss.x, _viewCss.y);
-    return pickGrid.query(x, y) ?? null;
+    const dot = pickGrid.query(x, y);
+    if (dot) return dot;
+    // Dots draw over everything, so one under the pointer wins over a model behind it.
+    const id = modelPick?.(x, y);
+    return (id !== undefined && markers.get(id)) || null;
+  }
+
+  function setReplaced(id: string, replaced: boolean): void {
+    const marker = markers.get(id);
+    if (!marker || marker.replaced === replaced) return;
+    marker.replaced = replaced;
+    applyVisibility(marker);
+    const label = labels.get(id);
+    if (label) {
+      label.sprite.visible = !replaced;
+      invalidate();
+    }
   }
 
   // ---- the coordinate picker's pointer (not a marker: never hit-tested, never labelled). ----
@@ -499,6 +526,7 @@ export function createPoiManager(
       viewport,
     );
     label.sprite.position.set(marker.world[0], marker.world[1], marker.world[2]);
+    label.sprite.visible = !marker.replaced;
     poiGroup.add(label.sprite);
     labels.set(id, label);
     invalidate();
@@ -553,6 +581,7 @@ export function createPoiManager(
     for (const [id, label] of labels) {
       const remade = makeTextSprite(label.text, label.style, viewport);
       remade.sprite.position.copy(label.sprite.position);
+      remade.sprite.visible = label.sprite.visible;
       poiGroup.remove(label.sprite);
       const material = label.sprite.material;
       material.map?.dispose();
@@ -606,11 +635,16 @@ export function createPoiManager(
     setMarkerState,
     setPickPoint,
     setViewport,
+    setReplaced,
+    setModelPick: (fn) => {
+      modelPick = fn;
+    },
     dispose() {
       pickQuads?.quads.dispose();
       pickQuads?.atlas.dispose();
       for (const id of [...labels.keys()]) removeLabel(id);
       markers.clear();
+      modelPick = undefined;
       ordered = [];
       for (const group of groups.values()) {
         group.quads.dispose();

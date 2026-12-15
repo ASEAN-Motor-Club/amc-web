@@ -234,6 +234,27 @@ because three floors `viewport * pixelRatio` while the shaders read the unfloore
 - Resident delivery points draw only within the finest LOD ring: `draws()` gates them on their
   covering tile reaching `RESIDENT_MIN_COVER_Z`.
 
+## House models up close (houseModels.ts, 3D only)
+
+Once the camera is within `HOUSE_MODEL_SHOW_DISTANCE_M` of a house marker (out again past
+`HOUSE_MODEL_HIDE_DISTANCE_M`, at most `HOUSE_MODEL_MAX_SHOWN`, nearest first), the house's own
+buildings stand in for its dot: the wrapper hands the visible house markers to `setHouses` and a
+`HouseModelLoader` (`Map.svelte`: the house viewer's query through the shared `QueryClient`, so
+`/house/<key>` and the map share one cache) to `setLoader`. Each GLB loads once per scene and is
+cloned per building at `gameCoordToWorld(location)` with `ueRotatorToThreeQuaternion` - the map's
+world has the house viewer's axes, so its conversions apply unchanged. No plot slab: the terrain is
+the ground.
+
+- **Dot and label**: `poiManager.setReplaced(id, true)` hides both (re-asserted every tick, since a
+  toggled layer re-creates the marker). The marker leaves the pick grid; `pick()` falls back to
+  `setModelPick` (a raycast against the shown houses' meshes, AABB-prefiltered) so hover and click
+  on the building behave like the dot. A dot under the pointer still wins. No label up close: one
+  floating over the building read badly.
+- **Shadows**: the renderer's shadow map is on in 3D and the terrain patches `receiveShadow`, but
+  the sun casts only while a house shows; its shadow camera is fitted to the shown houses' bounds
+  plus the shadow the tallest one throws (`HOUSE_SHADOW_MAX_REACH_M`), and only refitted when the
+  set or a bound changes, so panning does not shimmer. Moving the sun keeps its direction.
+
 ## Ground overlays (groundHeights + areaLabels)
 
 Everything here drapes over the terrain and draws UNDER the POI dots/labels (transparent,

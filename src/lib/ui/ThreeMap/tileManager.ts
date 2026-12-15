@@ -239,6 +239,8 @@ export function createTileManager(
       side: THREE.DoubleSide,
     });
     const mesh = new THREE.Mesh(geometry, material);
+    // House models up close cast onto the ground (houseModels.ts); the terrain itself casts none.
+    mesh.receiveShadow = true;
     const tile: ActiveTile = {
       mesh,
       geometry,
