@@ -264,10 +264,15 @@ the ground.
   v runs the other way once laid flat. The texture is redrawn only when the houses on show change
   (`renderFlat`, same triggers as the shadow fit); panning and zooming cost nothing. Picking still
   raycasts the real meshes in the house scene.
-- **Shadows (3D)**: the renderer's shadow map is on and the terrain patches `receiveShadow`, but
-  the sun casts only while a house shows; its shadow camera is fitted to the shown houses' bounds
-  plus the shadow the tallest one throws (`HOUSE_SHADOW_MAX_REACH_M`), and only refitted when the
-  set or a bound changes, so panning does not shimmer. Moving the sun keeps its direction.
+- **Shadows (3D)**: the renderer's shadow map is on, the terrain patches `receiveShadow` and the
+  sun casts for the scene's whole life. Never toggle `castShadow` per house: that recompiles every
+  receiving material (all terrain patches) in one frame — the original zoom-in lag spike. The shadow
+  map does not auto-update; it is redrawn (`needsUpdate`) only when the shown set or a bound
+  changes, with the shadow camera fitted to the shown houses' bounds plus the shadow the tallest
+  one throws (`HOUSE_SHADOW_MAX_REACH_M`), so panning does not shimmer and costs nothing.
+- **No compile on reveal**: a house attaches to the scene only once all its GLBs have loaded and
+  `renderer.compileAsync` has built its pipelines (`entry.ready`); until then its dot stays. The 2D
+  quad is hidden by zero scale, never `visible = false`, so it compiles on the first frame.
 
 ## Ground overlays (groundHeights + areaLabels)
 

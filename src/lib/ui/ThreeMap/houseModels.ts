@@ -74,10 +74,14 @@ interface HouseEntry {
   /** World-space AABB of every opaque mesh (shadow fit, pick prefilter); empty until a building
    * lands. */
   worldBounds: THREE.Box3;
+  /** Every model has landed and the house's shaders are compiled: it may be shown. Until then it
+   * stays off the scene (and its dot stays), so it never pops in piece by piece or compiles
+   * pipelines on the frame it appears. */
+  ready: boolean;
   near: boolean;
 }
 
-const hasModel = (entry: HouseEntry): boolean => !entry.worldBounds.isEmpty();
+const hasModel = (entry: HouseEntry): boolean => entry.ready && !entry.worldBounds.isEmpty();
 
 /**
  * The houses' own buildings, drawn once the camera comes close: each near house's placement is
@@ -190,6 +194,7 @@ export function createHouseModelLayer({
       buildings: [],
       group,
       worldBounds: new THREE.Box3(),
+      ready: false,
       near: false,
     };
   }
@@ -212,27 +217,36 @@ export function createHouseModelLayer({
     });
   }
 
-  function build(entry: HouseEntry): void {
-    for (const url of new Set(entry.buildings.map((b) => b.modelUrl))) {
-      model(url)
-        .then((gltf) => {
-          if (disposed) return;
-          for (const building of entry.buildings) {
-            if (building.modelUrl !== url) continue;
-            const instance = gltf.scene.clone();
-            const [x, y, z] = gameCoordToWorld(building.location, meta);
-            instance.position.set(x, y, z);
-            instance.quaternion.copy(ueRotatorToThreeQuaternion(building.rotation));
-            entry.group.add(instance);
-          }
-          measure(entry);
-          shadowDirty = true;
-          if (entry.group.parent) invalidate();
-        })
-        .catch(() => {
-          // A building without a model stays missing; the rest of the house still shows.
-        });
+  /**
+   * Places every building once all their models settled (a building whose model failed stays
+   * missing; the rest of the house still shows), then compiles the house's pipelines off the
+   * frame (`compileAsync`) before it is marked ready. Compiling on first draw stalled the map.
+   */
+  async function build(entry: HouseEntry): Promise<void> {
+    const urls = [...new Set(entry.buildings.map((b) => b.modelUrl))];
+    const settled = await Promise.allSettled(urls.map((url) => model(url)));
+    if (disposed) return;
+    urls.forEach((url, i) => {
+      const result = settled[i];
+      if (result.status !== 'fulfilled') return;
+      for (const building of entry.buildings) {
+        if (building.modelUrl !== url) continue;
+        const instance = result.value.scene.clone();
+        const [x, y, z] = gameCoordToWorld(building.location, meta);
+        instance.position.set(x, y, z);
+        instance.quaternion.copy(ueRotatorToThreeQuaternion(building.rotation));
+        entry.group.add(instance);
+      }
+    });
+    measure(entry);
+    try {
+      await renderer.compileAsync(entry.group, flat ? flatCamera : camera, houseScene);
+    } catch {
+      // Compiling ahead is an optimisation only; the first draw compiles whatever is missing.
     }
+    // Disposed, or the house left the map meanwhile.
+    if (entries.get(entry.site.id) !== entry) return;
+    entry.ready = true;
   }
 
   function load(entry: HouseEntry): void {
@@ -243,7 +257,7 @@ export function createHouseModelLayer({
         if (disposed) return;
         entry.buildings = buildings;
         entry.status = 'ready';
-        build(entry);
+        void build(entry);
       })
       .catch(() => {
         if (disposed) return;
@@ -270,11 +284,18 @@ export function createHouseModelLayer({
     }
   }
 
-  // ---- shadows (3D): only while a house shows; the box hugs the houses on show. ----
+  // ---- shadows (3D): the box hugs the houses on show. ----
+  // The sun casts for the scene's whole life: turning `castShadow` on when the first house
+  // appeared recompiled every terrain patch's pipeline on that frame (a long stall). The houses and
+  // the sun never move, so the map is drawn only when the set of houses changes, not every frame;
+  // with none on show it holds no casters and costs one lookup per ground pixel.
   if (sun) {
     renderer.shadowMap.enabled = true;
     sun.shadow.mapSize.set(HOUSE_SHADOW_MAP_SIZE, HOUSE_SHADOW_MAP_SIZE);
     sun.shadow.normalBias = HOUSE_SHADOW_NORMAL_BIAS;
+    sun.shadow.autoUpdate = false;
+    sun.shadow.needsUpdate = true;
+    sun.castShadow = true;
   }
   const sunDirection = sun
     ? sun.position.clone().sub(sun.target.position).normalize()
@@ -295,10 +316,9 @@ export function createHouseModelLayer({
     for (const entry of entries.values()) {
       if (entry.group.parent && hasModel(entry)) _union.union(entry.worldBounds);
     }
-    if (_union.isEmpty()) {
-      sun.castShadow = false;
-      return;
-    }
+    // Redrawn once for the new set (an empty one clears it).
+    sun.shadow.needsUpdate = true;
+    if (_union.isEmpty()) return;
     _union.getCenter(_centre);
     _union.getBoundingSphere(_sphere);
     const height = _union.max.y - _union.min.y;
@@ -319,7 +339,6 @@ export function createHouseModelLayer({
     shadowCamera.near = reach;
     shadowCamera.far = reach * 5;
     shadowCamera.updateProjectionMatrix();
-    sun.castShadow = true;
   }
 
   // ---- per tick ----
@@ -366,8 +385,9 @@ export function createHouseModelLayer({
     for (const entry of entries.values()) {
       if (entry.near && entry.status === 'idle') load(entry);
       const attached = entry.group.parent === root;
-      if (entry.near !== attached) {
-        if (entry.near) root.add(entry.group);
+      const show = entry.near && entry.ready;
+      if (show !== attached) {
+        if (show) root.add(entry.group);
         else root.remove(entry.group);
         shadowDirty = true;
         invalidate();
@@ -414,7 +434,9 @@ export function createHouseModelLayer({
     material.colorNode = vec4(sRGBTransferOETF(rgb) as Node<'vec3'>, sample.a);
     flatQuad = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), material);
     flatQuad.renderOrder = HOUSE_MODEL_FLAT_RENDER_ORDER;
-    flatQuad.visible = false;
+    // Hidden by zero size, never `visible = false`: it is then drawn (as nothing) from the first
+    // frame, so its pipeline is built with the map's instead of stalling the first house.
+    flatQuad.scale.set(0, 1, 0);
     scene.add(flatQuad);
   }
   const _clear = new THREE.Color();
@@ -427,7 +449,7 @@ export function createHouseModelLayer({
     for (const entry of entries.values()) {
       if (entry.group.parent === root && hasModel(entry)) _flatUnion.union(entry.worldBounds);
     }
-    flatQuad.visible = false;
+    flatQuad.scale.set(0, 1, 0);
     invalidate();
     if (_flatUnion.isEmpty()) return;
     // Snap the box outward to the z5 texel grid, so every texture pixel is one ground texel.
@@ -469,7 +491,6 @@ export function createHouseModelLayer({
 
     flatQuad.position.set(cx, 0, cz);
     flatQuad.scale.set(width, 1, depth);
-    flatQuad.visible = true;
   }
 
   // ---- picking: the shown houses' meshes, nearest hit. ----
