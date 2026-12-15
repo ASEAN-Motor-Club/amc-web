@@ -291,6 +291,21 @@ function loadBuildings(
   const progress: HouseSceneProgress = { loaded: 0, total: urls.length, failed: 0 };
   onProgress?.({ ...progress });
 
+  // The exporter externalises shared textures as `/api/houses/textures/tex-<hash>.webp`, so many
+  // GLBs reference the same image. three's GLTFLoader creates a separate Texture per GLB (named
+  // after its URL); reuse the first decoded one so the atlas is decoded/uploaded once, not once
+  // per building.
+  const sharedTextures = new Map<string, THREE.Texture>();
+  const shareTexture = (texture: THREE.Texture): THREE.Texture => {
+    const cached = texture.name ? sharedTextures.get(texture.name) : undefined;
+    if (cached) {
+      if (cached !== texture) texture.dispose();
+      return cached;
+    }
+    if (texture.name) sharedTextures.set(texture.name, texture);
+    return texture;
+  };
+
   const loader = new GLTFLoader();
   for (const url of urls) {
     loader
@@ -303,6 +318,11 @@ function loadBuildings(
         gltfs.push(gltf);
         gltf.scene.traverse((object) => {
           if (object instanceof THREE.Mesh) {
+            const materials = Array.isArray(object.material) ? object.material : [object.material];
+            for (const material of materials) {
+              const standard = material as THREE.MeshStandardMaterial;
+              if (standard.map) standard.map = shareTexture(standard.map);
+            }
             // UE keeps translucent materials out of shadow depth unless a primitive opts in; the
             // parking bays' see-through interaction boxes (glTF BLEND) would otherwise shade the lot.
             object.castShadow = !(object.material as THREE.Material).transparent;
