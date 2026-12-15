@@ -80,7 +80,7 @@
     roadData?: Road[];
     /** Lines to draw around the hovered or locked delivery point */
     deliveryLineData?: DeliveryLineData;
-    /** Fetches a house's placed buildings; the 3D view draws them instead of the dot up close */
+    /** Fetches a house's placed buildings; the map draws them instead of the dot up close */
     loadHouseModels?: HouseModelLoader;
     /** Point to highlight and lock the map onto, driven by the URL */
     selection?: MapSelection;
@@ -303,13 +303,13 @@
     }
   });
 
-  // ---- 3D house models: the visible house markers' buildings, up close. ----
+  // ---- house models: the visible house markers' buildings, up close. ----
   $effect(() => {
-    if (!three?.houseModels) return;
+    if (!three) return;
     three.houseModels.setHouses(housePois.map((poi) => ({ id: poi.id, coord: poi.coord })));
   });
   $effect(() => {
-    three?.houseModels?.setLoader(loadHouseModels);
+    three?.houseModels.setLoader(loadHouseModels);
   });
 
   // ---- ground overlays: area names, delivery lines, shortcut zones. ----

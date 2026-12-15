@@ -234,7 +234,7 @@ because three floors `viewport * pixelRatio` while the shaders read the unfloore
 - Resident delivery points draw only within the finest LOD ring: `draws()` gates them on their
   covering tile reaching `RESIDENT_MIN_COVER_Z`.
 
-## House models up close (houseModels.ts, 3D only)
+## House models up close (houseModels.ts, both views)
 
 Once the camera is within `HOUSE_MODEL_SHOW_DISTANCE_M` of a house marker (out again past
 `HOUSE_MODEL_HIDE_DISTANCE_M`, at most `HOUSE_MODEL_MAX_SHOWN`, nearest first), the house's own
@@ -250,7 +250,16 @@ the ground.
   `setModelPick` (a raycast against the shown houses' meshes, AABB-prefiltered) so hover and click
   on the building behave like the dot. A dot under the pointer still wins. No label up close: one
   floating over the building read badly.
-- **Shadows**: the renderer's shadow map is on in 3D and the terrain patches `receiveShadow`, but
+- **2D** (`flat`): houses show from view zoom `HOUSE_MODEL_FLAT_MIN_ZOOM` (out below
+  `HOUSE_MODEL_FLAT_HIDE_ZOOM`) within the view's half-diagonal of its centre, seen straight down.
+  The flat map is unlit, depth-tests nothing and is display-referred, so: the scene gets the 3D
+  map's hemisphere light and sun (only the houses react to them); each house group is lowered so
+  its plot sits on y = 0; every material becomes a node material (`renderer.library.fromMaterial`)
+  that is `transparent` (drawn after the translucent tiles, `HOUSE_MODEL_FLAT_RENDER_ORDER`, over
+  the roads) yet writes and tests depth among the houses, and whose `outputNode` sRGB-encodes the
+  lit colour itself. Shadows fall on a `ShadowNodeMaterial` catcher plane sized to the shadow box
+  (the tiles are basic materials and receive none).
+- **Shadows**: the renderer's shadow map is on and the terrain patches `receiveShadow`, but
   the sun casts only while a house shows; its shadow camera is fitted to the shown houses' bounds
   plus the shadow the tallest one throws (`HOUSE_SHADOW_MAX_REACH_M`), and only refitted when the
   set or a bound changes, so panning does not shimmer. Moving the sun keeps its direction.

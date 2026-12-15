@@ -206,12 +206,22 @@ export const TIME_OF_DAY_MS = 57_600_000;
 export const SUN_DISTANCE = 20000;
 export const TILE_UPDATE_INTERVAL_MS = 150;
 
-// ---- 3D house models (houseModels.ts, 3D view only) ----
+// ---- house models up close (houseModels.ts, both views) ----
 
 /** A house's buildings load and replace its dot once the camera is this close to the plot. */
 export const HOUSE_MODEL_SHOW_DISTANCE_M = 350;
 /** ...and go again past this (hysteresis, so a house on the edge does not flicker). */
 export const HOUSE_MODEL_HIDE_DISTANCE_M = 420;
+/** 2D: houses show from this view zoom (~0.67 m per CSS px: a 30 m plot is ~45 px)... */
+export const HOUSE_MODEL_FLAT_MIN_ZOOM = 7;
+/** ...and go again below this one (hysteresis). */
+export const HOUSE_MODEL_FLAT_HIDE_ZOOM = 6.75;
+/** 2D draw order: over the roads (0.1-0.13), under delivery lines (0.5) and dots (1+). */
+export const HOUSE_MODEL_FLAT_RENDER_ORDER = 0.3;
+/** 2D: the transparent ground that catches the houses' shadows, just under them. */
+export const HOUSE_SHADOW_CATCHER_RENDER_ORDER = 0.29;
+/** 2D: how dark a full shadow on the catcher is. */
+export const HOUSE_SHADOW_CATCHER_OPACITY = 0.35;
 /** At most this many houses are drawn at once, nearest first (GPU memory, shadow box size). */
 export const HOUSE_MODEL_MAX_SHOWN = 12;
 /** Shadow map side for the house shadows; the box is fitted to the houses on show. */

@@ -1,19 +1,26 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import type { Renderer } from 'three/webgpu';
+import { ShadowNodeMaterial, type Node, type NodeMaterial, type Renderer } from 'three/webgpu';
+import { output, sRGBTransferOETF, vec4 } from 'three/tsl';
 import type { Vector3 } from '#lib/types/index.ts';
 import type { HouseBuildingRotation } from '#lib/api/houseViewer.ts';
 import { ueRotatorToThreeQuaternion } from '#lib/components/HouseViewer/coords.ts';
 import type { TilesMeta } from './three-map-types.ts';
 import { gameCoordToWorld } from './coords.ts';
 import {
+  HOUSE_MODEL_FLAT_HIDE_ZOOM,
+  HOUSE_MODEL_FLAT_MIN_ZOOM,
+  HOUSE_MODEL_FLAT_RENDER_ORDER,
   HOUSE_MODEL_HIDE_DISTANCE_M,
   HOUSE_MODEL_MAX_SHOWN,
   HOUSE_MODEL_SHOW_DISTANCE_M,
   HOUSE_SHADOW_MAP_SIZE,
   HOUSE_SHADOW_MAX_REACH_M,
+  HOUSE_SHADOW_CATCHER_OPACITY,
+  HOUSE_SHADOW_CATCHER_RENDER_ORDER,
   HOUSE_SHADOW_NORMAL_BIAS,
 } from './constants.ts';
+import { metersPerCssPx } from './view.ts';
 import type { PoiManager } from './poiManager.ts';
 import { getViewCssSize } from './viewRect.ts';
 
@@ -65,11 +72,16 @@ interface HouseEntry {
 const hasModel = (entry: HouseEntry): boolean => !entry.worldBounds.isEmpty();
 
 /**
- * The houses' own buildings, drawn on the 3D map once the camera comes close: each near house's
- * placement is fetched once through the injected loader (the house viewer's endpoint and cache),
- * every distinct GLB is loaded once per scene and cloned per building, at its game position.
- * While a house shows, its dot and label are hidden (`PoiManager.setReplaced`) and the sun casts
- * shadows from a box fitted to the houses on show.
+ * The houses' own buildings, drawn once the camera comes close: each near house's placement is
+ * fetched once through the injected loader (the house viewer's endpoint and cache), every distinct
+ * GLB is loaded once per scene and cloned per building, at its game position. While a house shows,
+ * its dot and label are hidden (`PoiManager.setReplaced`) and the sun casts shadows from a box
+ * fitted to the houses on show.
+ *
+ * In the 2D view (`flat`) the map is unlit, depth-tests nothing and is display-referred, so the
+ * houses there are lit by lights only they react to, sit with their plot on the y = 0 ground, draw
+ * in the transparent pass after the tiles and roads, encode their own output to sRGB, and throw
+ * their shadow onto a transparent catcher plane (the tiles cannot receive one).
  */
 export function createHouseModelLayer({
   scene,
@@ -79,14 +91,17 @@ export function createHouseModelLayer({
   sun,
   poiManager,
   invalidate,
+  flat,
 }: {
   scene: THREE.Scene;
   meta: TilesMeta;
-  camera: THREE.PerspectiveCamera;
+  camera: THREE.PerspectiveCamera | THREE.OrthographicCamera;
   renderer: Renderer;
   sun: THREE.DirectionalLight;
   poiManager: PoiManager;
   invalidate: () => void;
+  /** The 2D view: its zoom and the point it looks at. Houses then show by zoom, not distance. */
+  flat?: { zoom: () => number; target: THREE.Vector3 };
 }): HouseModelLayer {
   const root = new THREE.Group();
   root.name = 'houseModels';
@@ -108,9 +123,15 @@ export function createHouseModelLayer({
         loaded.push(gltf);
         gltf.scene.traverse((object) => {
           if (!(object instanceof THREE.Mesh)) return;
+          const material = object.material as THREE.Material;
           // Like the house viewer: translucent helpers (parking bays' interaction boxes) cast none.
-          object.castShadow = !(object.material as THREE.Material).transparent;
+          object.userData.helper = material.transparent;
+          object.castShadow = !material.transparent;
           object.receiveShadow = true;
+          if (flat) {
+            object.material = flatMaterial(material);
+            object.renderOrder = HOUSE_MODEL_FLAT_RENDER_ORDER;
+          }
         });
         return gltf;
       });
@@ -119,14 +140,33 @@ export function createHouseModelLayer({
     return promise;
   }
 
+  /**
+   * 2D: the same material as a node material that draws after the (depth-less, translucent) tiles
+   * and encodes its lit result to sRGB itself, since the flat scene has no output transform.
+   */
+  function flatMaterial(source: THREE.Material): NodeMaterial {
+    const material = renderer.library.fromMaterial(source);
+    if (material !== source) source.dispose();
+    material.transparent = true;
+    material.depthWrite = true;
+    material.depthTest = true;
+    material.fog = false;
+    material.toneMapped = false;
+    material.outputNode = vec4(sRGBTransferOETF(output.rgb) as Node<'vec3'>, output.a);
+    return material;
+  }
+
   function entryFor(site: HouseModelSite): HouseEntry {
     const [x, y, z] = gameCoordToWorld(site.coord, meta);
+    const group = new THREE.Group();
+    // 2D: the plot's ground on the map plane.
+    if (flat) group.position.y = -y;
     return {
       site,
       anchor: new THREE.Vector3(x, y, z),
       status: 'idle',
       buildings: [],
-      group: new THREE.Group(),
+      group,
       worldBounds: new THREE.Box3(),
       near: false,
     };
@@ -141,7 +181,7 @@ export function createHouseModelLayer({
     entry.group.traverse((object) => {
       if (!(object instanceof THREE.Mesh)) return;
       // Translucent helpers (parking bays' interaction boxes) are not part of what you see.
-      if ((object.material as THREE.Material).transparent) return;
+      if (object.userData.helper) return;
       const geometry = object.geometry as THREE.BufferGeometry;
       if (!geometry.boundingBox) geometry.computeBoundingBox();
       if (!geometry.boundingBox) return;
@@ -219,6 +259,21 @@ export function createHouseModelLayer({
   const _centre = new THREE.Vector3();
   const _sphere = new THREE.Sphere();
 
+  /** 2D: the ground the shadows fall on, sized to the shadow box. */
+  let catcher: THREE.Mesh<THREE.PlaneGeometry, ShadowNodeMaterial> | undefined;
+  if (flat) {
+    const material = new ShadowNodeMaterial({
+      opacity: HOUSE_SHADOW_CATCHER_OPACITY,
+      depthWrite: false,
+    });
+    material.toneMapped = false;
+    catcher = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), material);
+    catcher.receiveShadow = true;
+    catcher.renderOrder = HOUSE_SHADOW_CATCHER_RENDER_ORDER;
+    catcher.visible = false;
+    root.add(catcher);
+  }
+
   function fitShadow(): void {
     shadowDirty = false;
     _union.makeEmpty();
@@ -227,6 +282,7 @@ export function createHouseModelLayer({
     }
     if (_union.isEmpty()) {
       sun.castShadow = false;
+      if (catcher) catcher.visible = false;
       return;
     }
     _union.getCenter(_centre);
@@ -250,22 +306,46 @@ export function createHouseModelLayer({
     shadowCamera.far = reach * 5;
     shadowCamera.updateProjectionMatrix();
     sun.castShadow = true;
+    if (catcher) {
+      catcher.position.set(_centre.x, 0, _centre.z);
+      catcher.scale.set(reach * 2, 1, reach * 2);
+      catcher.visible = true;
+    }
   }
 
   // ---- per tick ----
   const _cameraPos = new THREE.Vector3();
+  const _viewCss = new THREE.Vector2();
   const nearList: { entry: HouseEntry; distance: number }[] = [];
+
+  /** Whether a house may show and how near it is, or undefined when it may not. 3D: distance to
+   * the camera. 2D: the view must be zoomed in far enough and the house on (or by) the screen. */
+  function nearness(entry: HouseEntry): number | undefined {
+    if (!flat) {
+      const distance = entry.anchor.distanceTo(_cameraPos);
+      const limit = entry.near ? HOUSE_MODEL_HIDE_DISTANCE_M : HOUSE_MODEL_SHOW_DISTANCE_M;
+      return distance < limit ? distance : undefined;
+    }
+    const zoom = flat.zoom();
+    if (zoom < (entry.near ? HOUSE_MODEL_FLAT_HIDE_ZOOM : HOUSE_MODEL_FLAT_MIN_ZOOM)) {
+      return undefined;
+    }
+    const distance = Math.hypot(entry.anchor.x - flat.target.x, entry.anchor.z - flat.target.z);
+    // Half the view's diagonal plus a plot's reach, so a house slides in already drawn.
+    const halfDiagonal = (Math.hypot(_viewCss.x, _viewCss.y) / 2) * metersPerCssPx(zoom);
+    return distance < halfDiagonal + HOUSE_SHADOW_MAX_REACH_M ? distance : undefined;
+  }
 
   function update(): void {
     if (entries.size === 0) return;
     camera.updateMatrixWorld();
     camera.getWorldPosition(_cameraPos);
+    getViewCssSize(renderer, _viewCss);
 
     nearList.length = 0;
     for (const entry of entries.values()) {
-      const distance = entry.anchor.distanceTo(_cameraPos);
-      const limit = entry.near ? HOUSE_MODEL_HIDE_DISTANCE_M : HOUSE_MODEL_SHOW_DISTANCE_M;
-      if (distance < limit) nearList.push({ entry, distance });
+      const distance = nearness(entry);
+      if (distance !== undefined) nearList.push({ entry, distance });
       else entry.near = false;
     }
     nearList.sort((a, b) => a.distance - b.distance);
@@ -327,6 +407,8 @@ export function createHouseModelLayer({
       disposed = true;
       scene.remove(root);
       sun.castShadow = false;
+      catcher?.geometry.dispose();
+      catcher?.material.dispose();
       entries.clear();
       // Clones share their source's geometry and materials: freeing the sources frees them.
       for (const gltf of loaded) disposeObject(gltf.scene);

@@ -63,7 +63,7 @@
   const teleportData = $derived(mergeTeleportPoints(teleportsQuery.data ?? []));
   const haveTeleports = $derived(teleportData.length > 0);
 
-  // The 3D map draws a house's own buildings up close: same endpoint and cache as /house/<key>.
+  // The map draws a house's own buildings up close: same endpoint and cache as /house/<key>.
   const queryClient = useQueryClient();
   const loadHouseModels: HouseModelLoader = async (housingKey) => {
     const data = await queryClient.query(houseViewerQueryOptions(() => ({ housingKey }))());

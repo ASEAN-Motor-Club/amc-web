@@ -65,8 +65,8 @@ export interface ThreeMapScene {
   deliveryLines: DeliveryLineLayer;
   /** The game's road network, drawn like its own map. */
   roads: SwitchableRoadLayer;
-  /** The houses' own buildings up close, standing in for their dots (3D only). */
-  houseModels: HouseModelLayer | undefined;
+  /** The houses' own buildings up close, standing in for their dots. */
+  houseModels: HouseModelLayer;
   /** Tile-height sampler for extra ground overlays (delivery lines, editor gates). */
   groundHeights: GroundHeights;
   /** Sprite screen metrics for the current drawing buffer (dot/label sizing). */
@@ -218,17 +218,7 @@ export function createThreeMapScene(
     rig = perspectiveRig;
     scene.fog = new THREE.Fog(backgroundColor, FOG_NEAR, FOG_FAR);
     scene.add(new THREE.HemisphereLight(0xbfe0ff, 0x4a3d2a, 8));
-    sun = new THREE.DirectionalLight(0xfff3df, 6);
-    // Motor Town's sun at TIME_OF_DAY_MS. World axes are north = -Z, east = +X, so the light
-    // sits at (cos el·sin az, sin el, -cos el·cos az) × distance.
-    const { azimuth, elevation } = motorTownSun(TIME_OF_DAY_MS / 3_600_000);
-    const sunAz = THREE.MathUtils.degToRad(azimuth);
-    const sunEl = THREE.MathUtils.degToRad(elevation);
-    sun.position.set(
-      SUN_DISTANCE * Math.cos(sunEl) * Math.sin(sunAz),
-      SUN_DISTANCE * Math.sin(sunEl),
-      -SUN_DISTANCE * Math.cos(sunEl) * Math.cos(sunAz),
-    );
+    sun = createSun();
     scene.add(sun);
     scene.add(sun.target);
     // Opens looking straight down at the requested view (default: the whole map).
@@ -321,19 +311,24 @@ export function createThreeMapScene(
     flat: isOrtho,
     invalidate,
   });
-  const houseModels =
-    !isOrtho && sun
-      ? createHouseModelLayer({
-          scene,
-          meta,
-          camera: camera as THREE.PerspectiveCamera,
-          renderer,
-          sun,
-          poiManager,
-          invalidate,
-        })
-      : undefined;
-  poiManager.setModelPick(houseModels?.pick);
+  // 2D: the houses up close are the only lit things on the flat map, so they bring their own light
+  // (the tiles and overlays are unlit and ignore it): the 3D map's, from the same sun.
+  if (!sun) {
+    scene.add(new THREE.HemisphereLight(0xbfe0ff, 0x4a3d2a, 8));
+    sun = createSun();
+    scene.add(sun, sun.target);
+  }
+  const houseModels = createHouseModelLayer({
+    scene,
+    meta,
+    camera,
+    renderer,
+    sun,
+    poiManager,
+    invalidate,
+    flat: ortho && { zoom: ortho.zoom, target: controls.target },
+  });
+  poiManager.setModelPick(houseModels.pick);
   // Things that animate on their own keep the scene drawing while they run.
   const animating = new Set<string>();
   const deliveryLines = createDeliveryLineLayer({
@@ -472,7 +467,7 @@ export function createThreeMapScene(
       refreshVisibleTiles();
     }
     cameraMoved = false;
-    houseModels?.update();
+    houseModels.update();
     areaLabels.update();
     areaBounds.update();
     shortcutZones.update();
@@ -577,11 +572,26 @@ export function createThreeMapScene(
       shortcutZones.dispose();
       deliveryLines.dispose();
       roads.dispose();
-      houseModels?.dispose();
+      houseModels.dispose();
       groundHeights.dispose();
       tileManager.dispose();
       renderer.dispose();
       renderer.domElement.remove();
     },
   };
+}
+
+/** Motor Town's sun at TIME_OF_DAY_MS. World axes are north = -Z, east = +X, so the light sits at
+ * (cos el·sin az, sin el, -cos el·cos az) × distance. */
+function createSun(): THREE.DirectionalLight {
+  const sun = new THREE.DirectionalLight(0xfff3df, 6);
+  const { azimuth, elevation } = motorTownSun(TIME_OF_DAY_MS / 3_600_000);
+  const sunAz = THREE.MathUtils.degToRad(azimuth);
+  const sunEl = THREE.MathUtils.degToRad(elevation);
+  sun.position.set(
+    SUN_DISTANCE * Math.cos(sunEl) * Math.sin(sunAz),
+    SUN_DISTANCE * Math.sin(sunEl),
+    -SUN_DISTANCE * Math.cos(sunEl) * Math.cos(sunAz),
+  );
+  return sun;
 }
