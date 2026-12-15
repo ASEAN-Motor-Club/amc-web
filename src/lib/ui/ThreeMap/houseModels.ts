@@ -136,6 +136,21 @@ export function createHouseModelLayer({
   const gltfLoader = new GLTFLoader();
   const models = new Map<string, Promise<GLTF>>();
   const loaded: GLTF[] = [];
+  // The exporter externalises shared textures (`/api/houses/textures/tex-<hash>.webp`) and
+  // GLTFLoader makes a Texture per GLB, named after its URL: keep the first one so each image is
+  // uploaded once across every house on the map, as the house viewer does.
+  const sharedTextures = new Map<string, THREE.Texture>();
+
+  function shareTexture(texture: THREE.Texture): THREE.Texture {
+    if (!texture.name) return texture;
+    const cached = sharedTextures.get(texture.name);
+    if (!cached) {
+      sharedTextures.set(texture.name, texture);
+      return texture;
+    }
+    if (cached !== texture) texture.dispose();
+    return cached;
+  }
 
   function model(url: string): Promise<GLTF> {
     let promise = models.get(url);
@@ -145,6 +160,8 @@ export function createHouseModelLayer({
         gltf.scene.traverse((object) => {
           if (!(object instanceof THREE.Mesh)) return;
           const material = object.material as THREE.Material;
+          const textured = material as THREE.MeshStandardMaterial;
+          if (textured.map) textured.map = shareTexture(textured.map);
           // Like the house viewer: translucent helpers (parking bays' interaction boxes) cast none.
           object.userData.helper = material.transparent;
           object.castShadow = !material.transparent;
@@ -541,6 +558,7 @@ export function createHouseModelLayer({
       // Clones share their source's geometry and materials: freeing the sources frees them.
       for (const gltf of loaded) disposeObject(gltf.scene);
       loaded.length = 0;
+      sharedTextures.clear();
       models.clear();
     },
   };

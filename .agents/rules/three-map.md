@@ -242,7 +242,9 @@ buildings stand in for its dot: the wrapper hands the visible house markers to `
 `HouseModelLoader` (`Map.svelte`: the house viewer's query through the shared `QueryClient`, so
 `/house/<key>` and the map share one cache) to `setLoader`. Each GLB loads once per scene and is
 cloned per building at `gameCoordToWorld(location)` with `ueRotatorToThreeQuaternion` - the map's
-world has the house viewer's axes, so its conversions apply unchanged. No plot slab: the terrain is
+world has the house viewer's axes, so its conversions apply unchanged. Base-colour textures are
+external WebPs shared across GLBs; like the house viewer, keep the first `Texture` per name so
+each image is uploaded once for the whole map. No plot slab: the terrain is
 the ground.
 
 - **Dot and label**: `poiManager.setReplaced(id, true)` hides both (re-asserted every tick, since a
