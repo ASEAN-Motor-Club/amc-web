@@ -178,8 +178,10 @@ export const WATER_EXCLUDED_AREAS = [
 /** Water's normal is straight up once its mask reaches this (blending from 0): any trace of water
  * is a flat surface. */
 export const WATER_FLAT_NORMAL_BY = 0.1;
-/** Water roughness: the sun glint is the standard specular at this roughness. */
-export const WATER_ROUGHNESS = 0.2;
+/** Water roughness: the sun glint is the standard specular at this roughness. Near terrain's
+ * matte 0.95, because any lower value spreads the highlight into a bright wash over the water
+ * instead of shrinking it; this keeps the water free of a specular hotspot. */
+export const WATER_ROUGHNESS = 0.85;
 /** The ocean is tinted toward this colour by this much (the look of the old translucent ocean
  * layer over the stored navy); lakes keep their own colour. */
 export const WATER_OCEAN_TINT = 0x2f7fa8;
@@ -189,7 +191,7 @@ export const WATER_OCEAN_TINT_STRENGTH = 0.35;
  * keeps its paint, and brightens toward the horizon. */
 export const WATER_SKY_COLOR = 0x8fb8e0;
 export const WATER_FRESNEL_F0 = 0.02;
-export const WATER_SKY_STRENGTH = 0.8;
+export const WATER_SKY_STRENGTH = 0.5;
 /** Duration of the 3D -> 2D camera reset and of the canvas cross-fade (ms). */
 export const SWITCH_GLIDE_S = 0.6;
 export const MAP_FADE_MS = 250;
