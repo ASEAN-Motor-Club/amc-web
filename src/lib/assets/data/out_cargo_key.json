@@ -56,6 +56,11 @@
     "Transformer_20MVA",
     "Transformer_50MVA",
     "Tank_250kL",
+    "ConstructionTimber50",
+    "ConstructionOSB20",
+    "ConstructionRebar200",
+    "ConstructionDrainPipes12",
+    "ConstructionInsulation8Packs",
     "Transformer_5MVA"
   ],
   "_TFinalProduct": ["ToyBoxes", "BottlePallete"],

@@ -5,10 +5,10 @@
       "en": "BurgerJoint Jeju",
       "bg": "BurgerJoint Чеджу",
       "el": "BurgerJoint Τζετζού",
-      "ja": "バーガージョイント チェジュ",
+      "ja": "BurgerJoint チェジュ",
       "ko": "버거조인트 제주",
       "lt": "Burgerinė Jeju",
-      "ru": "Бургер Джойнт Чеджу",
+      "ru": "BurgerJoint Чеджу",
       "th": "BurgerJoint เชจู",
       "uk": "BurgerJoint Чеджу",
       "zh-Hans": "汉堡小馆 济州",
@@ -48,10 +48,10 @@
       "en": "BurgerJoint Seoguipo",
       "bg": "BurgerJoint Согуипо",
       "el": "BurgerJoint Σογκουίπο",
-      "ja": "バーガージョイント ソギポ",
+      "ja": "BurgerJoint ソギポ",
       "ko": "버거조인트 서귀포",
       "lt": "Burgerinė Seoguipo",
-      "ru": "Бургер Джойнт Согвипхо",
+      "ru": "BurgerJoint Согвипхо",
       "th": "BurgerJoint ซอกวีโพ",
       "uk": "BurgerJoint Согвіпхо",
       "zh-Hans": "汉堡小馆 西归浦",
@@ -111,7 +111,7 @@
       "pt": "Gwangjin Carvão Armazenamento",
       "pt-BR": "Gwangjin Carvão Armazenamento",
       "ro": "Gwangjin Cărbune Depozit",
-      "ru": "Gwangjin Каменный уголь Склад",
+      "ru": "Кванчжин Каменный уголь Склад",
       "sv": "Gwangjin Kol Lager",
       "th": "ควังจิน ถ่านหิน คลังเก็บของ",
       "tr": "Gwangjin Kömür Depolama",
@@ -1160,7 +1160,7 @@
       "pt": "Gwangjin Cidade Canteiro de Obras #1",
       "pt-BR": "Gwangjin Cidade Canteiro de Obras #1",
       "ro": "Gwangjin Oraș Șantier #1",
-      "ru": "Gwangjin Город Строительная площадка #1",
+      "ru": "Кванчжин Город Строительная площадка #1",
       "sv": "Gwangjin Stad Byggarbetsplats #1",
       "th": "ควังจิน เมือง ไซต์ก่อสร้าง #1",
       "tr": "Gwangjin Kasaba İnşaat Alanı #1",
@@ -1248,119 +1248,6 @@
   {
     "type": "ConstructionSite_C",
     "name": {
-      "en": "Ara Dealership Construction Site",
-      "af": "Ara Handelaar Bouterrein",
-      "bg": "Ара Автокъща Строителна площадка",
-      "cs": "Ara Autosalon Staveniště",
-      "da": "Ara Bilforhandler Byggeplads",
-      "de": "Ara Autohaus Baustelle",
-      "el": "Άρα Αντιπροσωπεία Εργοτάξιο",
-      "es-419": "Ara Concesionario Sitio de construcción",
-      "es-ES": "Ara Concesionario Zona en Construcción",
-      "et": "Ara Esindus Ehitusplats",
-      "fi": "Ara Autoliike Työmaa",
-      "fr": "Ara Concessionnaire Site de construction",
-      "hu": "Ara Autókereskedés Építési Terület",
-      "it": "Ara Concessionaria Cantiere",
-      "ja": "アラ 販売店 建設現場",
-      "ko": "아라 대리점 공사장",
-      "lt": "Ara Automobilių salonas Statybvietė",
-      "nl": "Ara Autodealer Bouwplaats",
-      "no": "Ara Bilforhandler Byggeplass",
-      "pl": "Ara Salon samochodowy Plac budowy",
-      "pt": "Ara Concessionária Canteiro de Obras",
-      "pt-BR": "Ara Concessionária Canteiro de Obras",
-      "ro": "Ara Dealer auto Șantier",
-      "ru": "Ara Автосалон Строительная площадка",
-      "sv": "Ara Bilåterförsäljare Byggarbetsplats",
-      "th": "อารา ตัวแทนจำหน่ายรถ ไซต์ก่อสร้าง",
-      "tr": "Ara Bayilik İnşaat Alanı",
-      "uk": "Ара Автосалон Будівельний майданчик",
-      "vi": "Ara Đại lý xe Công trường xây dựng",
-      "zh-Hans": "阿拉伯 经销店 建筑工地",
-      "zh-Hant": "雅羅 經銷商 工地"
-    },
-    "coord": {
-      "x": 203105,
-      "y": 1396710,
-      "z": -22238
-    },
-    "guid": "b5e334a441c0a9315081919b71693667",
-    "prod": [
-      {
-        "output": {
-          "Sand": 1
-        },
-        "prodTime": 120,
-        "prodSpeedMul": 1
-      },
-      {
-        "input": {
-          "Concrete": 1
-        },
-        "output": {
-          "FineSand": 1
-        },
-        "prodTime": 5,
-        "prodSpeedMul": 1
-      },
-      {
-        "input": {
-          "Concrete": 1
-        },
-        "prodTime": 300,
-        "prodSpeedMul": 1.03
-      },
-      {
-        "input": {
-          "WoodPlank_14ft_5t": 1
-        },
-        "prodTime": 900,
-        "prodSpeedMul": 1.03
-      },
-      {
-        "input": {
-          "Fuel": 1
-        },
-        "prodTime": 360,
-        "prodSpeedMul": 1.03
-      },
-      {
-        "input": {
-          "PlasticPipes_6m": 1
-        },
-        "prodTime": 600,
-        "prodSpeedMul": 1.03
-      },
-      {
-        "input": {
-          "lHBeam_6m": 1
-        },
-        "prodTime": 600,
-        "prodSpeedMul": 1.03
-      }
-    ],
-    "demand": {
-      "WoodPlank_14ft_5t": 1,
-      "Fuel": 1,
-      "PlasticPipes_6m": 1,
-      "lHBeam_6m": 1
-    },
-    "demandStorage": {
-      "Concrete": 100,
-      "WoodPlank_14ft_5t": 20,
-      "Fuel": 10,
-      "PlasticPipes_6m": 10,
-      "lHBeam_6m": 10
-    },
-    "supplyStorage": {
-      "Sand": 100,
-      "FineSand": 100
-    }
-  },
-  {
-    "type": "ConstructionSite_C",
-    "name": {
       "en": "Ara Construction Site F1",
       "af": "Ara Bouterrein F1",
       "bg": "Ара Строителна площадка F1",
@@ -1384,7 +1271,7 @@
       "pt": "Ara Canteiro de Obras F1",
       "pt-BR": "Ara Canteiro de Obras F1",
       "ro": "Ara Șantier F1",
-      "ru": "Ara Строительная площадка F1",
+      "ru": "Ара Строительная площадка F1",
       "sv": "Ara Byggarbetsplats F1",
       "th": "อารา ไซต์ก่อสร้าง F1",
       "tr": "Ara İnşaat Alanı F1",
@@ -1497,7 +1384,7 @@
       "pt": "Sanho Canteiro de Obras F1",
       "pt-BR": "Sanho Canteiro de Obras F1",
       "ro": "Sanho Șantier F1",
-      "ru": "Sanho Строительная площадка F1",
+      "ru": "Санхо Строительная площадка F1",
       "sv": "Sanho Byggarbetsplats F1",
       "th": "ซันโฮ ไซต์ก่อสร้าง F1",
       "tr": "Sanho İnşaat Alanı F1",
@@ -1723,7 +1610,7 @@
       "pt": "Ara Estaleiro de obras públicas",
       "pt-BR": "Ara Canteiro de obras públicas",
       "ro": "Ara Șantier de lucrări publice",
-      "ru": "Ara Объект общественных работ",
+      "ru": "Ара Объект общественных работ",
       "sv": "Ara Offentlig byggarbetsplats",
       "th": "อารา ไซต์งานสาธารณะ",
       "tr": "Ara Kamu İnşaat Alanı",
@@ -1836,7 +1723,7 @@
       "pt": "Ara Canteiro de Obras #1",
       "pt-BR": "Ara Canteiro de Obras #1",
       "ro": "Ara Șantier #1",
-      "ru": "Ara Строительная площадка #1",
+      "ru": "Ара Строительная площадка #1",
       "sv": "Ara Byggarbetsplats #1",
       "th": "อารา ไซต์ก่อสร้าง #1",
       "tr": "Ara İnşaat Alanı #1",
@@ -1949,7 +1836,7 @@
       "pt": "Gwangjin Canteiro de Obras",
       "pt-BR": "Gwangjin Canteiro de Obras",
       "ro": "Gwangjin Șantier",
-      "ru": "Gwangjin Строительная площадка",
+      "ru": "Кванчжин Строительная площадка",
       "sv": "Gwangjin Byggarbetsplats",
       "th": "ควังจิน ไซต์ก่อสร้าง",
       "tr": "Gwangjin İnşaat Alanı",
@@ -2062,7 +1949,7 @@
       "pt": "Ara Canteiro de Obras #3",
       "pt-BR": "Ara Canteiro de Obras #3",
       "ro": "Ara Șantier #3",
-      "ru": "Ara Строительная площадка #3",
+      "ru": "Ара Строительная площадка #3",
       "sv": "Ara Byggarbetsplats #3",
       "th": "อารา ไซต์ก่อสร้าง #3",
       "tr": "Ara İnşaat Alanı #3",
@@ -2175,7 +2062,7 @@
       "pt": "Ara Canteiro de Obras D1",
       "pt-BR": "Ara Canteiro de Obras D1",
       "ro": "Ara Șantier D1",
-      "ru": "Ara Строительная площадка D1",
+      "ru": "Ара Строительная площадка D1",
       "sv": "Ara Byggarbetsplats D1",
       "th": "อารา ไซต์ก่อสร้าง D1",
       "tr": "Ara İnşaat Alanı D1",
@@ -2400,7 +2287,7 @@
       "pl": "Dasa Kontener Terminal",
       "pt": "Dasa Recipiente Terminal",
       "pt-BR": "Dasa Recipiente Terminal",
-      "ru": "Таса Контейнер Терминал",
+      "ru": "Даса Контейнер Терминал",
       "th": "ทาซา ตู้คอนเทนเนอร์ สถานี",
       "tr": "Dasa Konteyner Terminal",
       "uk": "Даса Контейнер Термінал",
@@ -2453,7 +2340,7 @@
       "pt": "Gwangjin Cobre Concentrador",
       "pt-BR": "Gwangjin Cobre Concentrador",
       "ro": "Gwangjin Cupru Uzină de preparare",
-      "ru": "Gwangjin Медь Концентратор",
+      "ru": "Кванчжин Медь Концентратор",
       "sv": "Gwangjin Koppar Anrikningsverk",
       "th": "ควังจิน ทองแดง โรงแต่งแร่",
       "tr": "Gwangjin Bakır Konsantratör",
@@ -2554,7 +2441,7 @@
       "en": "Gu-Jwa Olle Express",
       "bg": "Гу-Джва Olle Express",
       "el": "Γκου-Τζβα Olle Express",
-      "ja": "クジャ オルレエクスプレス",
+      "ja": "クジャ Olle Express",
       "ko": "구좌 올레 익스프레스",
       "ru": "Гу-Джва Olle Express",
       "th": "คูจวา Olle Express",
@@ -2616,14 +2503,14 @@
       "fr": "Gang-Jung Olle Express",
       "hu": "Gang-Jung Olle Express",
       "it": "Gang-Jung Olle Express",
-      "ja": "カンジョン オルレエクスプレス",
+      "ja": "カンジョン Olle Express",
       "ko": "강정 올레 익스프레스",
       "lt": "Gang-Jung Olle Express",
       "nl": "Gang-Jung Olle Express",
       "pl": "Gang-Jung Olle Express",
       "pt": "Gang-Jung Olle Express",
       "pt-BR": "Gang-Jung Olle Express",
-      "ru": "Гэнг-Джанг Olle Express",
+      "ru": "Канчжон Olle Express",
       "sv": "Gang-Jung Olle Express",
       "th": "คังจอง Olle Express",
       "tr": "Gang-Jung Olle Express",
@@ -2675,7 +2562,7 @@
       "en": "Seoguipo Olle Express",
       "bg": "Согуипо Olle Express",
       "el": "Σογκουίπο Olle Express",
-      "ja": "ソギポ オルレエクスプレス",
+      "ja": "ソギポ Olle Express",
       "ko": "서귀포 올레 익스프레스",
       "ru": "Согвипхо Olle Express",
       "th": "ซอกวีโพ Olle Express",
@@ -2747,7 +2634,7 @@
       "pt": "Sanho Combustível Refinaria Desembarque",
       "pt-BR": "Sanho Combustível Refinaria Desembarque",
       "ro": "Sanho Carburant Rafinărie Lasă",
-      "ru": "Sanho Топливо Нефтеперерабатывающий завод Точка разгрузки",
+      "ru": "Санхо Топливо Нефтеперерабатывающий завод Точка разгрузки",
       "sv": "Sanho Bränsle Raffinaderi Släppa av",
       "th": "ซันโฮ เชื้อเพลิง โรงกลั่น ส่งลง",
       "tr": "Sanho Benzin Rafineri Bırakmak",
@@ -2796,7 +2683,7 @@
       "pt": "Sanho Combustível Refinaria Desembarque",
       "pt-BR": "Sanho Combustível Refinaria Desembarque",
       "ro": "Sanho Petrol Rafinărie Lasă",
-      "ru": "Sanho Масло Нефтеперерабатывающий завод Точка разгрузки",
+      "ru": "Санхо Масло Нефтеперерабатывающий завод Точка разгрузки",
       "sv": "Sanho Olja Raffinaderi Släppa av",
       "th": "ซันโฮ น้ำมัน โรงกลั่น ส่งลง",
       "tr": "Sanho Yağ Rafineri Bırakmak",
@@ -2845,7 +2732,7 @@
       "pt": "Sanho Combustível Refinaria Desembarque",
       "pt-BR": "Sanho Combustível Refinaria Desembarque",
       "ro": "Sanho Carburant Rafinărie Lasă",
-      "ru": "Sanho Топливо Нефтеперерабатывающий завод Точка разгрузки",
+      "ru": "Санхо Топливо Нефтеперерабатывающий завод Точка разгрузки",
       "sv": "Sanho Bränsle Raffinaderi Släppa av",
       "th": "ซันโฮ เชื้อเพลิง โรงกลั่น ส่งลง",
       "tr": "Sanho Benzin Rafineri Bırakmak",
@@ -2898,7 +2785,7 @@
       "pt": "Sanho Combustível Refinaria Desembarque",
       "pt-BR": "Sanho Combustível Refinaria Desembarque",
       "ro": "Sanho Petrol Rafinărie Lasă",
-      "ru": "Sanho Масло Нефтеперерабатывающий завод Точка разгрузки",
+      "ru": "Санхо Масло Нефтеперерабатывающий завод Точка разгрузки",
       "sv": "Sanho Olja Raffinaderi Släppa av",
       "th": "ซันโฮ น้ำมัน โรงกลั่น ส่งลง",
       "tr": "Sanho Yağ Rafineri Bırakmak",
@@ -3033,7 +2920,7 @@
       "pt": "Dasa Carvão Exportar",
       "pt-BR": "Dasa Carvão Exportar",
       "ro": "Dasa Cărbune Export",
-      "ru": "Таса Каменный уголь Экспорт",
+      "ru": "Даса Каменный уголь Экспорт",
       "sv": "Dasa Kol Exportera",
       "th": "ทาซา ถ่านหิน ส่งออก",
       "tr": "Dasa Kömür Dışa aktar",
@@ -3143,7 +3030,7 @@
       "pt": "Dasa Carga geral Exportar",
       "pt-BR": "Dasa Carga Geral Exportar",
       "ro": "Dasa Marfă generală Export",
-      "ru": "Таса Генеральный груз Экспорт",
+      "ru": "Даса Генеральный груз Экспорт",
       "sv": "Dasa Styckegods Exportera",
       "th": "ทาซา สินค้าทั่วไป ส่งออก",
       "tr": "Dasa Genel Kargo Dışa aktar",
@@ -3508,7 +3395,7 @@
       "pt": "Nobong Cimento Fábrica",
       "pt-BR": "Nobong Cimento Fábrica",
       "ro": "Nobong Ciment Fabrică",
-      "ru": "Nobong Цемент Завод",
+      "ru": "Нобон Цемент Завод",
       "sv": "Nobong Cement Fabrik",
       "th": "โนบง ปูนซีเมนต์ โรงงาน",
       "tr": "Nobong Çimento Fabrika",
@@ -3523,67 +3410,6 @@
       "z": -12600.131
     },
     "guid": "adfd5e3f4d9dcfae69aef4b2f36698c5",
-    "prod": [
-      {
-        "input": {
-          "Limestone": 10
-        },
-        "output": {
-          "Cement": 10
-        },
-        "prodTime": 60,
-        "prodSpeedMul": 1
-      }
-    ],
-    "demandStorage": {
-      "Limestone": 300
-    },
-    "supplyStorage": {
-      "Cement": 300
-    },
-    "dropPoint": ["1c897c1a4e056d21e854f9ba55192758"]
-  },
-  {
-    "type": "Factory_Cement_C",
-    "name": {
-      "en": "Nobong Cement Factory",
-      "af": "Nobong Sement Fabriek",
-      "bg": "Нобонг Цимент Завод",
-      "cs": "Nobong Cement Továrna",
-      "da": "Nobong Cement Fabrik",
-      "de": "Nobong Zement Fabrik",
-      "el": "Νόμπονγκ Τσιμέντο Εργοστάσιο",
-      "es-419": "Nobong Cemento Fábrica",
-      "es-ES": "Nobong Cemento Fábrica",
-      "et": "Nobong Tsement Tehas",
-      "fi": "Nobong Sementti Tehdas",
-      "fr": "Nobong Ciment Usine",
-      "hu": "Nobong Cement Gyár",
-      "it": "Nobong Cemento Fabbrica",
-      "ja": "ノボン セメント 工場",
-      "ko": "노봉 시멘트 공장",
-      "lt": "Nobong Cementas Gamykla",
-      "nl": "Geen bong Cement Fabriek",
-      "no": "Nobong Sement Fabrikk",
-      "pl": "Nobong Cement Fabryka",
-      "pt": "Nobong Cimento Fábrica",
-      "pt-BR": "Nobong Cimento Fábrica",
-      "ro": "Nobong Ciment Fabrică",
-      "ru": "Nobong Цемент Завод",
-      "sv": "Nobong Cement Fabrik",
-      "th": "โนบง ปูนซีเมนต์ โรงงาน",
-      "tr": "Nobong Çimento Fabrika",
-      "uk": "Нобонг Цемент Завод",
-      "vi": "Nobong Xi măng Nhà máy",
-      "zh-Hans": "诺峰 水泥 工厂",
-      "zh-Hant": "諾峰 水泥 工廠"
-    },
-    "coord": {
-      "x": -176163.98,
-      "y": 502663.3,
-      "z": -12600.131
-    },
-    "guid": "e5456eb9422766979d2fd18baf77493a",
     "prod": [
       {
         "input": {
@@ -3630,7 +3456,7 @@
       "pt": "Seong-San Fábrica de Concreto Cimento Entrega",
       "pt-BR": "Seong-San Fábrica de Concreto Cimento Entrega",
       "ro": "Seongsan Fabrică de beton Ciment Aruncă",
-      "ru": "Сеонг-Сан Бетонный завод Цемент Сброс",
+      "ru": "Сонсан Бетонный завод Цемент Сброс",
       "sv": "Seong-San Betongfabrik Cement Släpp",
       "th": "ซองซัน โรงงานคอนกรีต ปูนซีเมนต์ ทิ้ง",
       "tr": "Seong-San Beton Fabrikası Çimento Bırakma Noktası",
@@ -3657,7 +3483,6 @@
     "type": "Factory_Cheese_C",
     "name": {
       "en": "Daily Cheese Inc.",
-      "ja": "デイリーチーズ",
       "ko": "데일리 치즈 (주)",
       "zh-Hant": "每日起司公司"
     },
@@ -3715,7 +3540,7 @@
       "fr": "Daily Cheese Inc. Lait Dépôt",
       "hu": "Daily Cheese Inc. Tej Ledobás",
       "it": "Daily Cheese Inc. Latte Punto di scarico",
-      "ja": "デイリーチーズ 牛乳 降車地点",
+      "ja": "Daily Cheese Inc. 牛乳 降車地点",
       "ko": "데일리 치즈 (주) 우유 하차",
       "lt": "Daily Cheese Inc. Pienas Numesti",
       "nl": "Daily Cheese Inc. Melk Losplaats",
@@ -3773,7 +3598,7 @@
       "pt": "Seong-San Fábrica de Concreto",
       "pt-BR": "Seong-San Fábrica de Concreto",
       "ro": "Seongsan Fabrică de beton",
-      "ru": "Сеонг-Сан Бетонный завод",
+      "ru": "Сонсан Бетонный завод",
       "sv": "Seong-San Betongfabrik",
       "th": "ซองซัน โรงงานคอนกรีต",
       "tr": "Seong-San Beton Fabrikası",
@@ -3856,7 +3681,7 @@
       "pt": "Seong-San Fábrica de Concreto Areia Entrega",
       "pt-BR": "Seong-San Fábrica de Concreto Areia Entrega",
       "ro": "Seongsan Fabrică de beton Nisip Aruncă",
-      "ru": "Сеонг-Сан Бетонный завод Песок Сброс",
+      "ru": "Сонсан Бетонный завод Песок Сброс",
       "sv": "Seong-San Betongfabrik Sand Släpp",
       "th": "ซองซัน โรงงานคอนกรีต ทราย ทิ้ง",
       "tr": "Seong-San Beton Fabrikası Kum Bırakma Noktası",
@@ -3905,7 +3730,7 @@
       "pt": "Biyang Eletrónico Fábrica",
       "pt-BR": "Biyang Eletrônico Fábrica",
       "ro": "Biyang Electronice Fabrică",
-      "ru": "Biyang Электроника Завод",
+      "ru": "Пиян Электроника Завод",
       "sv": "Biyang Elektronik Fabrik",
       "th": "บียาง อุปกรณ์อิเล็กทรอนิกส์ โรงงาน",
       "tr": "Biyang Elektronik Fabrika",
@@ -4082,15 +3907,14 @@
     "demand": {
       "SmallBox": 1,
       "BoxPallete_01": 1,
-      "Container_30ft_5t": 1,
-      "SteelCoil_10t": 1
+      "SteelCoil_10t": 1,
+      "Container_20ft_01": 1
     },
     "demandStorage": {
       "SmallBox": 10,
       "BoxPallete_01": 20,
-      "Container_20ft_01": 2,
-      "SteelCoil_10t": 3,
-      "Container_30ft_5t": 5
+      "Container_20ft_01": 5,
+      "SteelCoil_10t": 3
     },
     "supplyStorage": {
       "FormulaSCM": 2
@@ -4197,7 +4021,7 @@
       "pt": "Dongsan Calcário",
       "pt-BR": "Dongsan Calcário",
       "ro": "Dongsan Calcar",
-      "ru": "Dongsan Известняк",
+      "ru": "Тонсан Известняк",
       "sv": "Dongsan Kalksten",
       "th": "ทงซัน หินปูน",
       "tr": "Dongsan Kireçtaşı",
@@ -4258,7 +4082,7 @@
       "pt": "Nobong Cimento Fábrica Calcário Entrega",
       "pt-BR": "Nobong Cimento Fábrica Calcário Entrega",
       "ro": "Nobong Ciment Fabrică Calcar Aruncă",
-      "ru": "Nobong Цемент Завод Известняк Сброс",
+      "ru": "Нобон Цемент Завод Известняк Сброс",
       "sv": "Nobong Cement Fabrik Kalksten Släpp",
       "th": "โนบง ปูนซีเมนต์ โรงงาน หินปูน ทิ้ง",
       "tr": "Nobong Çimento Fabrika Kireçtaşı Bırakma Noktası",
@@ -4307,7 +4131,7 @@
       "pt": "Nobong Cal Viva Fábrica Calcário Entrega",
       "pt-BR": "Nobong Cal Viva Fábrica Calcário Entrega",
       "ro": "Nobong Var nestins Fabrică Calcar Aruncă",
-      "ru": "Nobong Известь Завод Известняк Сброс",
+      "ru": "Нобон Известь Завод Известняк Сброс",
       "sv": "Nobong Bränd kalk Fabrik Kalksten Släpp",
       "th": "โนบง ปูนขาว โรงงาน หินปูน ทิ้ง",
       "tr": "Nobong Sönmemiş Kireç Fabrika Kireçtaşı Bırakma Noktası",
@@ -4398,6 +4222,46 @@
         },
         "prodTime": 720,
         "prodSpeedMul": 1.1
+      },
+      {
+        "input": {
+          "Log_20ft": 1
+        },
+        "output": {
+          "ConstructionTimber50": 8
+        },
+        "prodTime": 60,
+        "prodSpeedMul": 1
+      },
+      {
+        "input": {
+          "Log_Oak_12ft": 1
+        },
+        "output": {
+          "ConstructionTimber50": 4
+        },
+        "prodTime": 60,
+        "prodSpeedMul": 1
+      },
+      {
+        "input": {
+          "Log_20ft": 1
+        },
+        "output": {
+          "ConstructionOSB20": 5
+        },
+        "prodTime": 90,
+        "prodSpeedMul": 1
+      },
+      {
+        "input": {
+          "Log_Oak_12ft": 1
+        },
+        "output": {
+          "ConstructionOSB20": 2
+        },
+        "prodTime": 90,
+        "prodSpeedMul": 1
       }
     ],
     "demandStorage": {
@@ -4406,7 +4270,9 @@
       "Fuel": 10
     },
     "supplyStorage": {
-      "WoodPlank_14ft_5t": 100
+      "WoodPlank_14ft_5t": 100,
+      "ConstructionTimber50": 20,
+      "ConstructionOSB20": 10
     },
     "dropPoint": ["f6ba0c254c1d2258122fc984769f43f9"]
   },
@@ -4478,6 +4344,46 @@
         },
         "prodTime": 720,
         "prodSpeedMul": 1.1
+      },
+      {
+        "input": {
+          "Log_20ft": 1
+        },
+        "output": {
+          "ConstructionTimber50": 8
+        },
+        "prodTime": 60,
+        "prodSpeedMul": 1
+      },
+      {
+        "input": {
+          "Log_Oak_12ft": 1
+        },
+        "output": {
+          "ConstructionTimber50": 4
+        },
+        "prodTime": 60,
+        "prodSpeedMul": 1
+      },
+      {
+        "input": {
+          "Log_20ft": 1
+        },
+        "output": {
+          "ConstructionOSB20": 5
+        },
+        "prodTime": 90,
+        "prodSpeedMul": 1
+      },
+      {
+        "input": {
+          "Log_Oak_12ft": 1
+        },
+        "output": {
+          "ConstructionOSB20": 2
+        },
+        "prodTime": 90,
+        "prodSpeedMul": 1
       }
     ],
     "demandStorage": {
@@ -4486,7 +4392,9 @@
       "Fuel": 10
     },
     "supplyStorage": {
-      "WoodPlank_14ft_5t": 100
+      "WoodPlank_14ft_5t": 100,
+      "ConstructionTimber50": 20,
+      "ConstructionOSB20": 10
     }
   },
   {
@@ -4631,6 +4539,128 @@
     "dropPoint": ["66548d0e48da78a9dfa5e392abb2cb8c"]
   },
   {
+    "type": "Factory_Plastic_C",
+    "name": {
+      "en": "Jeoji Plastic Pipes",
+      "af": "Jeoji Plastiek Pype",
+      "bg": "Чоджи Пластмаса Тръби",
+      "cs": "Jeoji Plasty Trubky",
+      "da": "Jeoji Plast Rør",
+      "de": "Jeoji Kunststoff Rohre",
+      "el": "Τζοτζί Πλαστικό Σωλήνες",
+      "es-419": "Jeoji Plástico Tuberías",
+      "es-ES": "Jeoji Plástico Tubos",
+      "et": "Jeoji Plast Torud",
+      "fi": "Jeoji Muovi Putket",
+      "fr": "Jeoji Plastique Tuyaux",
+      "hu": "Jeoji Műanyag Csövek",
+      "it": "Jeoji Plastica Tubi",
+      "ja": "チョジ プラスチック パイプ",
+      "ko": "저지 플라스틱 파이프",
+      "lt": "Jeoji Plastikas Vamzdžiai",
+      "nl": "Jeoji Kunststof Buizen",
+      "no": "Jeoji Plast Rør",
+      "pl": "Jeoji Plastik Rury",
+      "pt": "Jeoji Plástico Tubos",
+      "pt-BR": "Jeoji Plástico Tubos",
+      "ro": "Jeoji Plastic Țevi",
+      "ru": "Чоджи Пластик Трубы",
+      "sv": "Jeoji Plast Rör",
+      "th": "ชอจี พลาสติก ท่อ",
+      "tr": "Jeoji Plastik Borular",
+      "uk": "Чоджі пластик Труби",
+      "vi": "Jeoji Nhựa Ống",
+      "zh-Hans": "楮旨 塑料 管材",
+      "zh-Hant": "楮旨 塑膠 管材"
+    },
+    "coord": {
+      "x": -287266.53,
+      "y": 80081.4,
+      "z": -19828.72
+    },
+    "guid": "f5d52b830a6341ddb4181e0e8e49c522",
+    "prod": [
+      {
+        "input": {
+          "Oil": 1
+        },
+        "output": {
+          "ConstructionDrainPipes12": 4
+        },
+        "prodTime": 60,
+        "prodSpeedMul": 1
+      }
+    ],
+    "demandStorage": {
+      "Oil": 200
+    },
+    "supplyStorage": {
+      "ConstructionDrainPipes12": 8
+    },
+    "dropPoint": ["fb496c6a6e29439ebe5bc09145cc17d6"]
+  },
+  {
+    "type": "Factory_Plastic_C",
+    "name": {
+      "en": "Jeoji Plastic Insulation Rolls",
+      "af": "Jeoji Plastiek Isolasie Rolle",
+      "bg": "Чоджи Пластмаса Изолация Рула",
+      "cs": "Jeoji Plasty Izolace Role",
+      "da": "Jeoji Plast Isolering Ruller",
+      "de": "Jeoji Kunststoff Dämmstoff Rollen",
+      "el": "Τζοτζί Πλαστικό Μόνωση Ρολά",
+      "es-419": "Jeoji Plástico Aislante Rollos",
+      "es-ES": "Jeoji Plástico Aislante Rollos",
+      "et": "Jeoji Plast Soojustus Rullid",
+      "fi": "Jeoji Muovi Eriste Rullat",
+      "fr": "Jeoji Plastique Isolant Rouleaux",
+      "hu": "Jeoji Műanyag Szigetelés Tekercsek",
+      "it": "Jeoji Plastica Isolante Rotoli",
+      "ja": "チョジ プラスチック 断熱材 ロール",
+      "ko": "저지 플라스틱 단열재 롤",
+      "lt": "Jeoji Plastikas Izoliacija Ritiniai",
+      "nl": "Jeoji Kunststof Isolatie Rollen",
+      "no": "Jeoji Plast Isolasjon Ruller",
+      "pl": "Jeoji Plastik Izolacja Rolki",
+      "pt": "Jeoji Plástico Isolamento Rolos",
+      "pt-BR": "Jeoji Plástico Isolamento Rolos",
+      "ro": "Jeoji Plastic Izolație Role",
+      "ru": "Чоджи Пластик Утеплитель Рулоны",
+      "sv": "Jeoji Plast Isolering Rullar",
+      "th": "ชอจี พลาสติก ฉนวนกันความร้อน ม้วน",
+      "tr": "Jeoji Plastik Yalıtım Rulolar",
+      "uk": "Чоджі пластик Утеплювач Рулони",
+      "vi": "Jeoji Nhựa Vật liệu cách nhiệt Cuộn",
+      "zh-Hans": "楮旨 塑料 隔热材料 卷材",
+      "zh-Hant": "楮旨 塑膠 隔熱材料 捲材"
+    },
+    "coord": {
+      "x": -286920.16,
+      "y": 80281.39,
+      "z": -19828.72
+    },
+    "guid": "74892d29ffc24b3cb73a50f52cca822d",
+    "prod": [
+      {
+        "input": {
+          "Oil": 1
+        },
+        "output": {
+          "ConstructionInsulation8Packs": 8
+        },
+        "prodTime": 120,
+        "prodSpeedMul": 1
+      }
+    ],
+    "demandStorage": {
+      "Oil": 200
+    },
+    "supplyStorage": {
+      "ConstructionInsulation8Packs": 16
+    },
+    "dropPoint": ["90d77ee95a704d7a83cf3401dea9d65b"]
+  },
+  {
     "type": "Factory_Quicklime_C",
     "name": {
       "en": "Nobong Quicklime Factory",
@@ -4656,7 +4686,7 @@
       "pt": "Nobong Cal Viva Fábrica",
       "pt-BR": "Nobong Cal Viva Fábrica",
       "ro": "Nobong Var nestins Fabrică",
-      "ru": "Nobong Известь Завод",
+      "ru": "Нобон Известь Завод",
       "sv": "Nobong Bränd kalk Fabrik",
       "th": "โนบง ปูนขาว โรงงาน",
       "tr": "Nobong Sönmemiş Kireç Fabrika",
@@ -4748,14 +4778,13 @@
     ],
     "demand": {
       "BoxPallete_01": 1,
-      "Container_30ft_5t": 1,
-      "SteelCoil_10t": 1
+      "SteelCoil_10t": 1,
+      "Container_20ft_01": 1
     },
     "demandStorage": {
       "SteelCoil_10t": 3,
       "BoxPallete_01": 20,
-      "Container_20ft_01": 2,
-      "Container_30ft_5t": 5
+      "Container_20ft_01": 5
     },
     "supplyStorage": {
       "Raven": 2
@@ -5156,7 +5185,7 @@
       "pt": "Gapa Fazenda Bean Haven",
       "pt-BR": "Gapa Fazenda Bean Haven",
       "ro": "Gapa Ferma Bean Haven",
-      "ru": "Gapa Ферма Bean Haven",
+      "ru": "Капха Ферма Bean Haven",
       "sv": "Gapa Bean Haven-gård",
       "th": "คาพา ฟาร์ม Bean Haven",
       "tr": "Gapa Bean Haven Çiftliği",
@@ -5236,7 +5265,7 @@
       "pt": "Gapa Fazenda de Repolho Orgânico",
       "pt-BR": "Gapa Fazenda de Repolho Orgânico",
       "ro": "Gapa Fermă de varză bio",
-      "ru": "Gapa Ферма органической капусты",
+      "ru": "Капха Ферма органической капусты",
       "sv": "Gapa Ekologisk kålgård",
       "th": "คาพา ฟาร์มกะหล่ำปลีอินทรีย์",
       "tr": "Gapa Organik Lahana Çiftliği",
@@ -5316,7 +5345,7 @@
       "pt": "Namwon Milho Fazenda",
       "pt-BR": "Namwon Milho Fazenda",
       "ro": "Namwon Porumb Fermă",
-      "ru": "Namwon Кукуруза Ферма",
+      "ru": "Намвон Кукуруза Ферма",
       "sv": "Namwon Majs Gård",
       "th": "นัมวอน ข้าวโพด ฟาร์ม",
       "tr": "Namwon Mısır Çiftlik",
@@ -5404,7 +5433,7 @@
       "pt": "Gapa Fazenda de Milho Dourado",
       "pt-BR": "Gapa Fazenda de Milho Dourado",
       "ro": "Gapa Ferma Golden Corn",
-      "ru": "Gapa Ферма «Золотая кукуруза»",
+      "ru": "Капха Ферма «Золотая кукуруза»",
       "sv": "Gapa Golden Corn-gård",
       "th": "คาพา ฟาร์ม Golden Corn",
       "tr": "Gapa Altın Mısır Çiftliği",
@@ -5580,7 +5609,7 @@
       "pt": "Gapa Fazenda de Cânhamo Starlight",
       "pt-BR": "Gapa Fazenda de Cânhamo Starlight",
       "ro": "Gapa Ferma Starlight Hemp",
-      "ru": "Gapa Ферма «Звёздная конопля»",
+      "ru": "Капха Ферма «Звёздная конопля»",
       "sv": "Gapa Starlight Hemp-gård",
       "th": "คาพา ฟาร์ม Starlight Hemp",
       "tr": "Gapa Yıldız Işığı Kenevir Çiftliği",
@@ -5660,7 +5689,7 @@
       "pt": "Hachon Laranja Fazenda",
       "pt-BR": "Hachon Laranja Fazenda",
       "ro": "Hachon Portocală Fermă",
-      "ru": "Hachon Апельсины Ферма",
+      "ru": "Хачхон Апельсины Ферма",
       "sv": "Hachon Apelsin Gård",
       "th": "ฮาชน ส้ม ฟาร์ม",
       "tr": "Hachon Portakal Çiftlik",
@@ -5820,7 +5849,7 @@
       "pt": "Ae-Wol Abóbora Fazenda",
       "pt-BR": "Ae-Wol Abóbora Fazenda",
       "ro": "Aewol Dovleac Fermă",
-      "ru": "Ae-Wol Тыква Ферма",
+      "ru": "Эволь Тыква Ферма",
       "sv": "Ae-Wol Pumpa Gård",
       "th": "แอวอล ฟักทอง ฟาร์ม",
       "tr": "Ae-Wol Balkabağı Çiftlik",
@@ -6030,7 +6059,7 @@
       "pt": "Hanon Arroz Fazenda",
       "pt-BR": "Hanon Arroz Fazenda",
       "ro": "Hanon Orez Fermă",
-      "ru": "Hanon Рис Ферма",
+      "ru": "Ханон Рис Ферма",
       "sv": "Hanon Ris Gård",
       "th": "ฮานน ข้าว ฟาร์ม",
       "tr": "Hanon Pirinç Çiftlik",
@@ -6209,10 +6238,10 @@
       "en": "BurgerJoint Jeju",
       "bg": "BurgerJoint Чеджу",
       "el": "BurgerJoint Τζετζού",
-      "ja": "バーガージョイント チェジュ",
+      "ja": "BurgerJoint チェジュ",
       "ko": "버거조인트 제주",
       "lt": "Burgerinė Jeju",
-      "ru": "Бургер Джойнт Чеджу",
+      "ru": "BurgerJoint Чеджу",
       "th": "BurgerJoint เชจู",
       "uk": "BurgerJoint Чеджу",
       "zh-Hans": "汉堡小馆 济州",
@@ -6271,10 +6300,10 @@
       "en": "BurgerJoint Seoguipo",
       "bg": "BurgerJoint Согуипо",
       "el": "BurgerJoint Σογκουίπο",
-      "ja": "バーガージョイント ソギポ",
+      "ja": "BurgerJoint ソギポ",
       "ko": "버거조인트 서귀포",
       "lt": "Burgerinė Seoguipo",
-      "ru": "Бургер Джойнт Согвипхо",
+      "ru": "BurgerJoint Согвипхо",
       "th": "BurgerJoint ซอกวีโพ",
       "uk": "BurgerJoint Согвіпхо",
       "zh-Hans": "汉堡小馆 西归浦",
@@ -6322,7 +6351,7 @@
       "pt": "Seong-San Fábrica de Concreto Combustível Entrega",
       "pt-BR": "Seong-San Fábrica de Concreto Combustível Entrega",
       "ro": "Seongsan Fabrică de beton Carburant Aruncă",
-      "ru": "Сеонг-Сан Бетонный завод Топливо Сброс",
+      "ru": "Сонсан Бетонный завод Топливо Сброс",
       "sv": "Seong-San Betongfabrik Bränsle Släpp",
       "th": "ซองซัน โรงงานคอนกรีต เชื้อเพลิง ทิ้ง",
       "tr": "Seong-San Beton Fabrikası Benzin Bırakma Noktası",
@@ -6454,7 +6483,7 @@
       "pl": "Ae-Wol",
       "pt": "Ae-Wol",
       "pt-BR": "Ae-Wol",
-      "ru": "Ae-Wol",
+      "ru": "Эволь",
       "sv": "Ae-Wol",
       "th": "แอวอล",
       "tr": "Ae-Wol",
@@ -6555,7 +6584,7 @@
       "pl": "Gang-Jung",
       "pt": "Gang-Jung",
       "pt-BR": "Gang-Jung",
-      "ru": "Гэнг-Джанг",
+      "ru": "Канчжон",
       "sv": "Gang-Jung",
       "th": "คังจอง",
       "tr": "Gang-Jung",
@@ -6637,6 +6666,7 @@
       "el": "Μπιγιάνγκ",
       "ja": "ピヤン",
       "ko": "비양",
+      "ru": "Пиян",
       "th": "บียาง",
       "uk": "Біянг",
       "zh-Hans": "碧阳",
@@ -6670,6 +6700,7 @@
       "el": "Τζόιλ",
       "ja": "ジョイル",
       "ko": "조일",
+      "ru": "Чоиль",
       "th": "โชอิล",
       "uk": "Джойл",
       "zh-Hans": "乔伊尔",
@@ -6755,7 +6786,7 @@
       "pt": "Ae-Wol Pista de Corrida",
       "pt-BR": "Ae-Wol Pista de Corrida",
       "ro": "Aewol Circuit de curse",
-      "ru": "Ae-Wol Гоночная трасса",
+      "ru": "Эволь Гоночная трасса",
       "sv": "Ae-Wol Racerbana",
       "th": "แอวอล สนามแข่ง",
       "tr": "Ae-Wol Yarış Pisti",
@@ -6974,7 +7005,7 @@
       "pt": "Dongsan Calcário",
       "pt-BR": "Dongsan Calcário",
       "ro": "Dongsan Calcar",
-      "ru": "Dongsan Известняк",
+      "ru": "Тонсан Известняк",
       "sv": "Dongsan Kalksten",
       "th": "ทงซัน หินปูน",
       "tr": "Dongsan Kireçtaşı",
@@ -7029,7 +7060,7 @@
       "pt": "Gwangjin Supermercado Posto de Gasolina",
       "pt-BR": "Gwangjin Supermercado Posto de Gasolina",
       "ro": "Gwangjin Supermarket Benzinărie",
-      "ru": "Gwangjin Супермаркет Заправочная станция",
+      "ru": "Кванчжин Супермаркет Заправочная станция",
       "sv": "Gwangjin Stormarknad Bensinstation",
       "th": "ควังจิน ซูเปอร์มาร์เก็ต ปั๊มน้ำมัน",
       "tr": "Gwangjin Süpermarket Gaz istasyonu",
@@ -7084,7 +7115,7 @@
       "pt": "Dasa Grão Exportar",
       "pt-BR": "Dasa Grão Exportar",
       "ro": "Dasa Cereale Export",
-      "ru": "Таса Зерновоз Экспорт",
+      "ru": "Даса Зерновоз Экспорт",
       "sv": "Dasa Spannmål Exportera",
       "th": "ทาซา ธัญพืช ส่งออก",
       "tr": "Dasa Tahıl Dışa aktar",
@@ -7194,7 +7225,7 @@
       "pt": "Dasa Carvão Importar",
       "pt-BR": "Dasa Carvão Importar",
       "ro": "Dasa Cărbune Import",
-      "ru": "Таса Каменный уголь Импорт",
+      "ru": "Даса Каменный уголь Импорт",
       "sv": "Dasa Kol Importera",
       "th": "ทาซา ถ่านหิน นำเข้า",
       "tr": "Dasa Kömür İçe aktar",
@@ -7248,7 +7279,7 @@
       "pt": "Dasa Minério de ferro Importar",
       "pt-BR": "Dasa Minério de ferro Importar",
       "ro": "Dasa Minereu de fier Import",
-      "ru": "Таса Железная руда Импорт",
+      "ru": "Даса Железная руда Импорт",
       "sv": "Dasa Järnmalm Importera",
       "th": "ทาซา แร่เหล็ก นำเข้า",
       "tr": "Dasa Demir Cevheri İçe aktar",
@@ -7300,7 +7331,7 @@
       "pt": "Gwangjin Minério de ferro Armazenamento",
       "pt-BR": "Gwangjin Minério de ferro Armazenamento",
       "ro": "Gwangjin Minereu de fier Depozit",
-      "ru": "Gwangjin Железная руда Склад",
+      "ru": "Кванчжин Железная руда Склад",
       "sv": "Gwangjin Järnmalm Lager",
       "th": "ควังจิน แร่เหล็ก คลังเก็บของ",
       "tr": "Gwangjin Demir Cevheri Depolama",
@@ -7361,7 +7392,7 @@
       "pt": "Dongsan Calcário Pedra Entrega",
       "pt-BR": "Dongsan Calcário Pedra Entrega",
       "ro": "Dongsan Calcar Piatră Aruncă",
-      "ru": "Dongsan Известняк Камни Сброс",
+      "ru": "Тонсан Известняк Камни Сброс",
       "sv": "Dongsan Kalksten Sten Släpp",
       "th": "ทงซัน หินปูน หิน ทิ้ง",
       "tr": "Dongsan Kireçtaşı Taş Bırakma Noktası",
@@ -7477,7 +7508,7 @@
       "pt": "Hallim Mercado de Peixes",
       "pt-BR": "Hallim Mercado de Peixes",
       "ro": "Hallim Piață de pește",
-      "ru": "Hallim Рыбный рынок",
+      "ru": "Халлим Рыбный рынок",
       "sv": "Hallim Fiskmarknad",
       "th": "ฮัลลิม ตลาดปลา",
       "tr": "Hallim Balık Pazarı",
@@ -7531,7 +7562,7 @@
       "pt": "Gwangjin Mercado de Peixes",
       "pt-BR": "Gwangjin Mercado de Peixes",
       "ro": "Gwangjin Piață de pește",
-      "ru": "Gwangjin Рыбный рынок",
+      "ru": "Кванчжин Рыбный рынок",
       "sv": "Gwangjin Fiskmarknad",
       "th": "ควังจิน ตลาดปลา",
       "tr": "Gwangjin Balık Pazarı",
@@ -7636,7 +7667,7 @@
       "pt": "Dasa Tora Exportar",
       "pt-BR": "Dasa Tora Exportar",
       "ro": "Dasa Buștean Export",
-      "ru": "Таса Журнал Экспорт",
+      "ru": "Даса Журнал Экспорт",
       "sv": "Dasa Stock Exportera",
       "th": "ทาซา ซุง ส่งออก",
       "tr": "Dasa Odun Dışa aktar",
@@ -7802,7 +7833,7 @@
       "pt": "Migeum Extração de Madeira 1",
       "pt-BR": "Migeum Extração de Madeira 1",
       "ro": "Migeum Exploatare forestieră 1",
-      "ru": "Migeum Лесозаготовка 1",
+      "ru": "Мигым Лесозаготовка 1",
       "sv": "Migeum Skogsavverkning 1",
       "th": "มีกึม การตัดไม้ 1",
       "tr": "Migeum Tomrukçuluk 1",
@@ -7872,7 +7903,7 @@
       "pt": "Migeum Extração de Madeira 2",
       "pt-BR": "Migeum Extração de Madeira 2",
       "ro": "Migeum Exploatare forestieră 2",
-      "ru": "Migeum Лесозаготовка 2",
+      "ru": "Мигым Лесозаготовка 2",
       "sv": "Migeum Skogsavverkning 2",
       "th": "มีกึม การตัดไม้ 2",
       "tr": "Migeum Tomrukçuluk 2",
@@ -7942,7 +7973,7 @@
       "pt": "Migeum Extração de Madeira 3",
       "pt-BR": "Migeum Extração de Madeira 3",
       "ro": "Migeum Exploatare forestieră 3",
-      "ru": "Migeum Лесозаготовка 3",
+      "ru": "Мигым Лесозаготовка 3",
       "sv": "Migeum Skogsavverkning 3",
       "th": "มีกึม การตัดไม้ 3",
       "tr": "Migeum Tomrukçuluk 3",
@@ -8012,7 +8043,7 @@
       "pt": "Migeum Carvalho 3",
       "pt-BR": "Migeum Carvalho 3",
       "ro": "Migeum Stejar 3",
-      "ru": "Migeum Дуб 3",
+      "ru": "Мигым Дуб 3",
       "sv": "Migeum Ek 3",
       "th": "มีกึม ไม้โอ๊ก 3",
       "tr": "Migeum Meşe 3",
@@ -8080,7 +8111,7 @@
       "pt": "Migeum Carvalho 2",
       "pt-BR": "Migeum Carvalho 2",
       "ro": "Migeum Stejar 2",
-      "ru": "Migeum Дуб 2",
+      "ru": "Мигым Дуб 2",
       "sv": "Migeum Ek 2",
       "th": "มีกึม ไม้โอ๊ก 2",
       "tr": "Migeum Meşe 2",
@@ -8148,7 +8179,7 @@
       "pt": "Migeum Carvalho 1",
       "pt-BR": "Migeum Carvalho 1",
       "ro": "Migeum Stejar 1",
-      "ru": "Migeum Дуб 1",
+      "ru": "Мигым Дуб 1",
       "sv": "Migeum Ek 1",
       "th": "มีกึม ไม้โอ๊ก 1",
       "tr": "Migeum Meşe 1",
@@ -8216,7 +8247,7 @@
       "pt": "Migeum Tora Armazém",
       "pt-BR": "Migeum Tora Armazém",
       "ro": "Migeum Buștean Depozit en gros",
-      "ru": "Migeum Журнал Склад",
+      "ru": "Мигым Журнал Склад",
       "sv": "Migeum Stock Lagerhus",
       "th": "มีกึม ซุง โกดัง",
       "tr": "Migeum Odun Depo",
@@ -8337,7 +8368,7 @@
       "pt": "Gwangjin Carvão",
       "pt-BR": "Gwangjin Carvão",
       "ro": "Gwangjin Cărbune",
-      "ru": "Gwangjin Каменный уголь",
+      "ru": "Кванчжин Каменный уголь",
       "sv": "Gwangjin Kol",
       "th": "ควังจิน ถ่านหิน",
       "tr": "Gwangjin Kömür",
@@ -8702,7 +8733,7 @@
       "pt": "Gwangjin Minério de ferro Mina",
       "pt-BR": "Gwangjin Minério de ferro Mina",
       "ro": "Gwangjin Minereu de fier Mină",
-      "ru": "Gwangjin Железная руда Шахта",
+      "ru": "Кванчжин Железная руда Шахта",
       "sv": "Gwangjin Järnmalm Gruva",
       "th": "ควังจิน แร่เหล็ก เหมือง",
       "tr": "Gwangjin Demir Cevheri Maden",
@@ -8775,7 +8806,7 @@
       "pt": "Dongsan Pedreira #5",
       "pt-BR": "Dongsan Pedreira #5",
       "ro": "Dongsan Carieră #5",
-      "ru": "Dongsan Карьер #5",
+      "ru": "Тонсан Карьер #5",
       "sv": "Dongsan Stenbrott #5",
       "th": "ทงซัน เหมืองหิน #5",
       "tr": "Dongsan Taş Ocağı #5",
@@ -8829,7 +8860,7 @@
       "pt": "Dongsan Pedreira #4",
       "pt-BR": "Dongsan Pedreira #4",
       "ro": "Dongsan Carieră #4",
-      "ru": "Dongsan Карьер #4",
+      "ru": "Тонсан Карьер #4",
       "sv": "Dongsan Stenbrott #4",
       "th": "ทงซัน เหมืองหิน #4",
       "tr": "Dongsan Taş Ocağı #4",
@@ -8883,7 +8914,7 @@
       "pt": "Dongsan Pedreira #1",
       "pt-BR": "Dongsan Pedreira #1",
       "ro": "Dongsan Carieră #1",
-      "ru": "Dongsan Карьер #1",
+      "ru": "Тонсан Карьер #1",
       "sv": "Dongsan Stenbrott #1",
       "th": "ทงซัน เหมืองหิน #1",
       "tr": "Dongsan Taş Ocağı #1",
@@ -8937,7 +8968,7 @@
       "pt": "Dongsan Pedreira #2",
       "pt-BR": "Dongsan Pedreira #2",
       "ro": "Dongsan Carieră #2",
-      "ru": "Dongsan Карьер #2",
+      "ru": "Тонсан Карьер #2",
       "sv": "Dongsan Stenbrott #2",
       "th": "ทงซัน เหมืองหิน #2",
       "tr": "Dongsan Taş Ocağı #2",
@@ -8991,7 +9022,7 @@
       "pt": "Dongsan Pedreira #3",
       "pt-BR": "Dongsan Pedreira #3",
       "ro": "Dongsan Carieră #3",
-      "ru": "Dongsan Карьер #3",
+      "ru": "Тонсан Карьер #3",
       "sv": "Dongsan Stenbrott #3",
       "th": "ทงซัน เหมืองหิน #3",
       "tr": "Dongsan Taş Ocağı #3",
@@ -9277,7 +9308,7 @@
       "pt": "Sanho Combustível Refinaria",
       "pt-BR": "Sanho Combustível Refinaria",
       "ro": "Sanho Carburant Rafinărie",
-      "ru": "Sanho Топливо Нефтеперерабатывающий завод",
+      "ru": "Санхо Топливо Нефтеперерабатывающий завод",
       "sv": "Sanho Bränsle Raffinaderi",
       "th": "ซันโฮ เชื้อเพลิง โรงกลั่น",
       "tr": "Sanho Benzin Rafineri",
@@ -9352,7 +9383,7 @@
       "pt": "Sanho Combustível Refinaria",
       "pt-BR": "Sanho Combustível Refinaria",
       "ro": "Sanho Petrol Rafinărie",
-      "ru": "Sanho Масло Нефтеперерабатывающий завод",
+      "ru": "Санхо Масло Нефтеперерабатывающий завод",
       "sv": "Sanho Olja Raffinaderi",
       "th": "ซันโฮ น้ำมัน โรงกลั่น",
       "tr": "Sanho Yağ Rafineri",
@@ -16709,6 +16740,18 @@
         },
         "prodTime": 120,
         "prodSpeedMul": 1
+      },
+      {
+        "input": {
+          "Coal": 4,
+          "IronOre": 3,
+          "Limestone": 1
+        },
+        "output": {
+          "ConstructionRebar200": 8
+        },
+        "prodTime": 120,
+        "prodSpeedMul": 1
       }
     ],
     "demandStorage": {
@@ -16717,7 +16760,8 @@
       "Limestone": 200
     },
     "supplyStorage": {
-      "lHBeam_6m": 30
+      "lHBeam_6m": 30,
+      "ConstructionRebar200": 20
     },
     "dropPoint": [
       "4484526c4d38e28d665d4c96e83c4976",
@@ -16947,7 +16991,7 @@
       "pt": "Migeum Tora Armazém",
       "pt-BR": "Migeum Tora Armazém",
       "ro": "Migeum Buștean Depozit en gros",
-      "ru": "Migeum Журнал Склад",
+      "ru": "Мигым Журнал Склад",
       "sv": "Migeum Stock Lagerhus",
       "th": "มีกึม ซุง โกดัง",
       "tr": "Migeum Odun Depo",
@@ -17075,7 +17119,7 @@
       "pt": "Gwangjin Cidade Combustível Armazenamento",
       "pt-BR": "Gwangjin Cidade Combustível Armazenamento",
       "ro": "Gwangjin Oraș Carburant Depozit",
-      "ru": "Gwangjin Город Топливо Склад",
+      "ru": "Кванчжин Город Топливо Склад",
       "sv": "Gwangjin Stad Bränsle Lager",
       "th": "ควังจิน เมือง เชื้อเพลิง คลังเก็บของ",
       "tr": "Gwangjin Kasaba Benzin Depolama",
@@ -17139,7 +17183,7 @@
       "pt": "Gwangjin Combustível Armazenamento",
       "pt-BR": "Gwangjin Combustível Armazenamento",
       "ro": "Gwangjin Carburant Depozit",
-      "ru": "Gwangjin Топливо Склад",
+      "ru": "Кванчжин Топливо Склад",
       "sv": "Gwangjin Bränsle Lager",
       "th": "ควังจิน เชื้อเพลิง คลังเก็บของ",
       "tr": "Gwangjin Benzin Depolama",
@@ -17203,7 +17247,7 @@
       "pt": "Gwangjin Tábua Armazenamento",
       "pt-BR": "Gwangjin Tábua Armazenamento",
       "ro": "Gwangjin Scândură Depozit",
-      "ru": "Gwangjin Доска Склад",
+      "ru": "Кванчжин Доска Склад",
       "sv": "Gwangjin Planka Lager",
       "th": "ควังจิน ไม้กระดาน คลังเก็บของ",
       "tr": "Gwangjin Kalas Depolama",
@@ -17267,7 +17311,7 @@
       "pt": "Gang-Jung Loja de Móveis",
       "pt-BR": "Gang-Jung Loja de Móveis",
       "ro": "Gangjung Magazin de mobilă",
-      "ru": "Гэнг-Джанг Мебельный магазин",
+      "ru": "Канчжон Мебельный магазин",
       "sv": "Gang-Jung Möbelbutik",
       "th": "คังจอง ร้านเฟอร์นิเจอร์",
       "tr": "Gang-Jung Mobilya Mağazası",
@@ -17383,7 +17427,7 @@
       "pl": "Seong-San Sashimi",
       "pt": "Seong-San Sashimi",
       "pt-BR": "Seong-San Sashimi",
-      "ru": "Сеонг-Сан Сашими",
+      "ru": "Сонсан Сашими",
       "sv": "Seong-San Sashimi",
       "th": "ซองซัน ซาชิมิ",
       "tr": "Seong-San Sashimi",
@@ -17476,7 +17520,7 @@
       "pl": "Gang-Jung Sashimi",
       "pt": "Gang-Jung Sashimi",
       "pt-BR": "Gang-Jung Sashimi",
-      "ru": "Гэнг-Джанг Сашими",
+      "ru": "Канчжон Сашими",
       "sv": "Gang-Jung Sashimi",
       "th": "คังจอง ซาชิมิ",
       "tr": "Gang-Jung Sashimi",
@@ -17533,7 +17577,7 @@
       "pt": "Ara Marisco Restaurante",
       "pt-BR": "Ara Frutos do Mar Restaurante",
       "ro": "Ara Fructe de mare Restaurant",
-      "ru": "Ara Морепродукты Ресторан",
+      "ru": "Ара Морепродукты Ресторан",
       "sv": "Ara Skaldjur Restaurang",
       "th": "อารา อาหารทะเล ร้านอาหาร",
       "tr": "Ara Deniz Ürünleri Restoran",
@@ -17748,7 +17792,7 @@
       "no": "Gapa Supermarked",
       "pt": "Gapa Supermercado",
       "pt-BR": "Gapa Supermercado",
-      "ru": "Gapa Супермаркет",
+      "ru": "Капха Супермаркет",
       "sv": "Gapa Stormarknad",
       "th": "คาพา ซูเปอร์มาร์เก็ต",
       "tr": "Gapa Süpermarket",
@@ -17913,7 +17957,7 @@
       "pl": "Gang-Jung Supermarket",
       "pt": "Gang-Jung Supermercado",
       "pt-BR": "Gang-Jung Supermercado",
-      "ru": "Гэнг-Джанг Супермаркет",
+      "ru": "Канчжон Супермаркет",
       "sv": "Gang-Jung Stormarknad",
       "th": "คังจอง ซูเปอร์มาร์เก็ต",
       "tr": "Gang-Jung Süpermarket",
@@ -18078,7 +18122,7 @@
       "pl": "Seong-San Supermarket",
       "pt": "Seong-San Supermercado",
       "pt-BR": "Seong-San Supermercado",
-      "ru": "Сеонг-Сан Супермаркет",
+      "ru": "Сонсан Супермаркет",
       "sv": "Seong-San Stormarknad",
       "th": "ซองซัน ซูเปอร์มาร์เก็ต",
       "tr": "Seong-San Süpermarket",
@@ -18240,7 +18284,7 @@
       "no": "Hallim Supermarked",
       "pt": "Hallim Supermercado",
       "pt-BR": "Hallim Supermercado",
-      "ru": "Hallim Супермаркет",
+      "ru": "Халлим Супермаркет",
       "sv": "Hallim Stormarknad",
       "th": "ฮัลลิม ซูเปอร์มาร์เก็ต",
       "tr": "Hallim Süpermarket",
@@ -18402,7 +18446,7 @@
       "no": "Gwangjin Supermarked",
       "pt": "Gwangjin Supermercado",
       "pt-BR": "Gwangjin Supermercado",
-      "ru": "Gwangjin Супермаркет",
+      "ru": "Кванчжин Супермаркет",
       "sv": "Gwangjin Stormarknad",
       "th": "ควังจิน ซูเปอร์มาร์เก็ต",
       "tr": "Gwangjin Süpermarket",
@@ -18564,7 +18608,7 @@
       "no": "Ara Supermarked",
       "pt": "Ara Supermercado",
       "pt-BR": "Ara Supermercado",
-      "ru": "Ara Супермаркет",
+      "ru": "Ара Супермаркет",
       "sv": "Ara Stormarknad",
       "th": "อารา ซูเปอร์มาร์เก็ต",
       "tr": "Ara Süpermarket",
@@ -18822,7 +18866,7 @@
       "pt": "Gwangjin Armazém",
       "pt-BR": "Gwangjin Armazém",
       "ro": "Gwangjin Depozit en gros",
-      "ru": "Gwangjin Склад",
+      "ru": "Кванчжин Склад",
       "sv": "Gwangjin Lagerhus",
       "th": "ควังจิน โกดัง",
       "tr": "Gwangjin Depo",
@@ -18832,8 +18876,8 @@
       "zh-Hant": "廣津 倉庫"
     },
     "coord": {
-      "x": 288509.22,
-      "y": 648599.9,
+      "x": 288525,
+      "y": 648310,
       "z": -10850.185
     },
     "guid": "dcd4ee4d428503ffcb3b2186267f6e3a",
@@ -18913,7 +18957,7 @@
       "pt": "Gang-Jung Armazém",
       "pt-BR": "Gang-Jung Armazém",
       "ro": "Gangjung Depozit en gros",
-      "ru": "Гэнг-Джанг Склад",
+      "ru": "Канчжон Склад",
       "sv": "Gang-Jung Lagerhus",
       "th": "คังจอง โกดัง",
       "tr": "Gang-Jung Depo",
@@ -19014,8 +19058,8 @@
       "zh-Hant": "濟州 港口 倉庫"
     },
     "coord": {
-      "x": 18412.008,
-      "y": -198294.58,
+      "x": 18259,
+      "y": -198311,
       "z": -22000
     },
     "guid": "c243ae364fa7c1e20248c492e7ca51cf",
@@ -19095,7 +19139,7 @@
       "pt": "Oedo Armazém",
       "pt-BR": "Oedo Armazém",
       "ro": "Oedo Depozit en gros",
-      "ru": "Эдо Склад",
+      "ru": "Оэдо Склад",
       "sv": "Oedo Lagerhus",
       "th": "เวโด โกดัง",
       "tr": "Oedo Depo",
@@ -19105,8 +19149,8 @@
       "zh-Hant": "外都 倉庫"
     },
     "coord": {
-      "x": -153476.22,
-      "y": -113803.75,
+      "x": -153254,
+      "y": -113915,
       "z": -22083.623
     },
     "guid": "3073d7334f0b5f20d9d7a69f02bdfbbe",
@@ -19186,7 +19230,7 @@
       "pt": "Seong-San Armazém",
       "pt-BR": "Seong-San Armazém",
       "ro": "Seongsan Depozit en gros",
-      "ru": "Сеонг-Сан Склад",
+      "ru": "Сонсан Склад",
       "sv": "Seong-San Lagerhus",
       "th": "ซองซัน โกดัง",
       "tr": "Seong-San Depo",
@@ -19196,9 +19240,9 @@
       "zh-Hant": "城山 倉庫"
     },
     "coord": {
-      "x": 306408.12,
-      "y": -14625.671,
-      "z": -21796.758
+      "x": 306478.6,
+      "y": -14710.128,
+      "z": -21796.76
     },
     "guid": "2176f34a49276e5d67fe88905107eae0",
     "prod": [
@@ -19378,8 +19422,8 @@
       "zh-Hant": "梧旨入口 倉庫"
     },
     "coord": {
-      "x": 128449.49,
-      "y": 343936.88,
+      "x": 128485,
+      "y": 343940,
       "z": -15995
     },
     "guid": "23a59a364477855e1df816b672278de6",
@@ -19688,5 +19732,43 @@
       "_TLargePackage": 50,
       "MilitarySupplyBox_01": 50
     }
+  },
+  {
+    "type": "MTDeliveryPoint",
+    "name": {
+      "en": "Jeoji Pipe Oil Intake"
+    },
+    "coord": {
+      "x": -283597.1,
+      "y": 81594.87,
+      "z": -19830
+    },
+    "guid": "fb496c6a6e29439ebe5bc09145cc17d6",
+    "demand": {
+      "Oil": 1
+    },
+    "demandStorage": {
+      "Oil": 200
+    },
+    "supplyStorage": {}
+  },
+  {
+    "type": "MTDeliveryPoint",
+    "name": {
+      "en": "Jeoji Insulation Oil Intake"
+    },
+    "coord": {
+      "x": -283597.1,
+      "y": 81594.87,
+      "z": -19830
+    },
+    "guid": "90d77ee95a704d7a83cf3401dea9d65b",
+    "demand": {
+      "Oil": 1
+    },
+    "demandStorage": {
+      "Oil": 200
+    },
+    "supplyStorage": {}
   }
 ]

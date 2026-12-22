@@ -6,8 +6,8 @@ import { rawHeightToWorldZMeters } from './heightmap.ts';
 
 // Colour and height tiles are re-baked per game version; the directory name is the cache
 // buster for Cloudflare, so both move together on a data refresh.
-const COLOR_BASE_URL = '/map_tiles/720a/colors';
-const HEIGHT_BASE_URL = '/map_tiles/720a/heights';
+const COLOR_BASE_URL = '/map_tiles/721a/colors';
+const HEIGHT_BASE_URL = '/map_tiles/721a/heights';
 
 export async function fetchHeightTile(
   z: number,
