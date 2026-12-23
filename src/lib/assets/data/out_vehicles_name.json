@@ -11,7 +11,6 @@
     "ja": "スティンガー",
     "ko": "스팅어",
     "lt": "Stingeris",
-    "ru": "Стингер",
     "zh-Hans": "毒刺"
   },
   "Kart_01": {
@@ -38,7 +37,6 @@
     "ja": "SCMカート壱式",
     "ko": "SCM 카트 원",
     "nl": "SCM-kart één",
-    "ru": "SCM Карт Один",
     "zh-Hans": "SCM卡丁车一号",
     "zh-Hant": "SCM 卡丁車 One"
   },
@@ -65,7 +63,6 @@
     "fi": "Tähti",
     "ja": "ステラ",
     "ko": "스텔라",
-    "ru": "Стелла",
     "zh-Hans": "星星"
   },
   "Koma": {
@@ -104,7 +101,6 @@
     "ko": "엘리사",
     "lt": "Eliza",
     "pl": "Eliza",
-    "ru": "Элиза",
     "zh-Hans": "艾莉莎"
   },
   "Taxi_01": {
@@ -135,7 +131,6 @@
     "ja": "デューク",
     "ko": "듀크",
     "lt": "Kunigaikštis",
-    "ru": "Дюк",
     "zh-Hans": "杜克"
   },
   "Cervos": {
@@ -143,7 +138,6 @@
     "fi": "Peura",
     "ja": "セルボス",
     "ko": "세르보스",
-    "ru": "олень",
     "uk": "Олень",
     "zh-Hans": "切尔沃斯"
   },
@@ -177,7 +171,6 @@
     "en": "Stagon",
     "ja": "スタゴン",
     "ko": "스태곤",
-    "ru": "Стагон",
     "zh-Hans": "斯塔贡"
   },
   "Panther": {
@@ -206,7 +199,6 @@
     "lt": "Voras",
     "pt": "Aranha",
     "pt-BR": "Aranha",
-    "ru": "Паук",
     "tr": "Örümcek",
     "zh-Hans": "蜘蛛"
   },
@@ -221,14 +213,12 @@
     "cs": "více",
     "ja": "マジス",
     "ko": "마지스",
-    "ru": "Магис",
     "zh-Hans": "玛吉斯"
   },
   "Essam": {
     "en": "Essam",
     "ja": "エッサム",
     "ko": "에삼",
-    "ru": "Эссам",
     "zh-Hans": "埃萨姆"
   },
   "Cora": {
@@ -236,14 +226,12 @@
     "de": "Kora",
     "ja": "コーラ",
     "ko": "코라",
-    "ru": "Кора",
     "zh-Hans": "科拉"
   },
   "EnfoGT": {
     "en": "Enfo GT",
     "ja": "エンフォGT",
     "ko": "엔포 GT",
-    "ru": "Енфо ГТ",
     "zh-Hans": "恩福GT"
   },
   "Neo": {
@@ -262,7 +250,6 @@
     "ja": "フォーテム",
     "ko": "포르템",
     "lt": "Kiaulė",
-    "ru": "Фортем",
     "zh-Hans": "富腾"
   },
   "Zydro": {
@@ -278,7 +265,6 @@
     "ja": "ラトン",
     "ko": "라톤",
     "lt": "Ratonas",
-    "ru": "Ратон",
     "zh-Hans": "拉顿"
   },
   "Fox": {
@@ -286,7 +272,6 @@
     "hu": "Róka",
     "ja": "フォックス",
     "ko": "폭스",
-    "ru": "Лиса",
     "zh-Hans": "狐狸"
   },
   "Mitage": {
@@ -352,7 +337,7 @@
     "no": "Elisa-politibil",
     "pl": "Radiowóz Elisa",
     "ro": "Elisa de poliție",
-    "ru": "Полицейская Элиза",
+    "ru": "Полицейская Elisa",
     "sv": "Elisa polisbil",
     "th": "Elisa ตำรวจ",
     "tr": "Elisa Polis",
@@ -483,7 +468,7 @@
     "pt": "Autocarro Townie",
     "pt-BR": "Ônibus Townie",
     "ro": "Autobuzul Townie",
-    "ru": "Городской автобус",
+    "ru": "Автобус Townie",
     "sv": "Townie buss",
     "th": "Townie รถบัส",
     "tr": "Kasaba Otobüsü",
@@ -516,7 +501,6 @@
     "ja": "チーター Mk1",
     "ko": "치타 Mk1",
     "lt": "Gepardas Mk1",
-    "ru": "Гепард Mk1",
     "tr": "Çita Mk1",
     "uk": "Гепард Mk1",
     "zh-Hans": "猎豹 Mk1"
@@ -532,7 +516,6 @@
     "ja": "ランチー",
     "ko": "랜치",
     "lt": "Fermeris",
-    "ru": "Ранчи",
     "zh-Hans": "兰奇"
   },
   "Voltex": {
@@ -618,7 +601,7 @@
     "pl": "Kira Cysterna",
     "pt": "Kira Tanque",
     "pt-BR": "Kira Tanque",
-    "ru": "Кира Танкер",
+    "ru": "Цистерна Kira",
     "sv": "Kira tankbil",
     "th": "Kira แท็งก์",
     "uk": "Kira цистерна",
@@ -661,7 +644,6 @@
     "lt": "Titanas",
     "pt": "Titã",
     "pt-BR": "Titã",
-    "ru": "Титан",
     "zh-Hans": "泰坦"
   },
   "Kuda": {
@@ -847,7 +829,6 @@
     "en": "Bora",
     "ja": "ボラ",
     "ko": "보라",
-    "ru": "Бора",
     "zh-Hans": "博拉"
   },
   "Dabo": {
@@ -1226,7 +1207,6 @@
     "en": "Compacty",
     "ja": "コンパクティー",
     "ko": "컴팩티",
-    "ru": "Компактность",
     "zh-Hans": "垃圾车"
   },
   "Longhorn_Semi_4x2": {
@@ -1246,6 +1226,11 @@
   },
   "Duro": {
     "en": "Duro"
+  },
+  "Rocco": {
+    "en": "Rocco",
+    "ja": "ロッコ",
+    "ko": "로코"
   },
   "Bongo": {
     "en": "Bongo",
@@ -1297,13 +1282,17 @@
     "ko": "에어 시티",
     "lt": "Oro miestas",
     "nl": "Stadsbus",
-    "ru": "Эйр Сити",
     "zh-Hans": "航空城"
   },
   "Civo": {
     "en": "Civo",
     "ja": "シーボ",
     "ko": "시보"
+  },
+  "Albatros": {
+    "en": "Albatros",
+    "ja": "アルバトロス",
+    "ko": "알바트로스"
   },
   "Trailer_Flanker3": {
     "en": "Flanker3",
@@ -2155,7 +2144,6 @@
     "ko": "엘리사 2",
     "lt": "Eliza 2",
     "pl": "Eliza 2",
-    "ru": "Элиза 2",
     "zh-Hans": "艾莉莎 2"
   },
   "Elisa2_Police": {
@@ -2181,7 +2169,7 @@
     "pt": "Elisa 2 Polícia",
     "pt-BR": "Elisa 2 Polícia",
     "ro": "Elisa 2 Poliție",
-    "ru": "Элиза 2 ПОЛИЦИЯ",
+    "ru": "Elisa 2 ПОЛИЦИЯ",
     "sv": "Elisa 2 Polis",
     "th": "Elisa 2 ตำรวจ",
     "tr": "Elisa 2 Polis",
@@ -2189,6 +2177,11 @@
     "vi": "Elisa 2 Cảnh sát",
     "zh-Hans": "艾莉莎 2 警察",
     "zh-Hant": "Elisa 2 警察"
+  },
+  "Ventura": {
+    "en": "Ventura",
+    "ja": "ベンチュラ",
+    "ko": "벤투라"
   },
   "Van_01": {
     "en": "Vani",
@@ -2202,7 +2195,6 @@
     "ja": "ボックシー",
     "ko": "박시",
     "lt": "Dėžutė",
-    "ru": "Бокси",
     "zh-Hans": "驷方"
   },
   "Tavan": {
@@ -2240,6 +2232,11 @@
   },
   "Lamas": {
     "en": "Lamas"
+  },
+  "TavanRV": {
+    "en": "Tavan Camper",
+    "ja": "タバン キャンパー",
+    "ko": "타반 캠퍼"
   },
   "Scooty": {
     "en": "Scooty",
@@ -2474,11 +2471,13 @@
     "ja": "ゴリアテ-10",
     "ko": "골리앗-10"
   },
+  "Ant": {
+    "en": "Ant"
+  },
   "Ambi": {
     "en": "Ambi",
     "ja": "アンビ",
     "ko": "앰비",
-    "ru": "Амби",
     "zh-Hans": "安比"
   },
   "Tavan_Ambulance": {
@@ -2540,5 +2539,17 @@
     "vi": "Brutus Xe cứu thương",
     "zh-Hans": "Brutus 救护车",
     "zh-Hant": "Brutus 救護車"
+  },
+  "Trailer_Maru": {
+    "en": "Maru",
+    "bg": "Мару",
+    "el": "Μάρου",
+    "ja": "マル",
+    "ko": "마루",
+    "ru": "Мару",
+    "th": "มารุ",
+    "uk": "Мару",
+    "zh-Hans": "玛鲁",
+    "zh-Hant": "瑪魯"
   }
 }

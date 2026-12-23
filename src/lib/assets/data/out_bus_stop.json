@@ -1147,7 +1147,7 @@
   },
   {
     "type": "BusStop_03_C",
-    "name": "Ansan Speedway",
+    "name": "Ansan Ring",
     "coord": {
       "x": -160658.36,
       "y": 294500.75,
@@ -1157,7 +1157,7 @@
   },
   {
     "type": "BusStop_03_C",
-    "name": "Ansan Speedway",
+    "name": "Ansan Ring",
     "coord": {
       "x": -149760.25,
       "y": 301416.5,
@@ -1197,6 +1197,56 @@
   },
   {
     "type": "BusStop_03_C",
+    "name": "Ara Dragstrip",
+    "coord": {
+      "x": 359551.06,
+      "y": 1135173.6,
+      "z": -19097.244
+    },
+    "guid": "4f11463f44bc9b9251bc4e8b7254dd26"
+  },
+  {
+    "type": "BusStop_03_C",
+    "name": "Ara Dragstrip",
+    "coord": {
+      "x": 354048.84,
+      "y": 1136830.8,
+      "z": -19101.945
+    },
+    "guid": "28c87ff8461ac60528294a96ea809282"
+  },
+  {
+    "type": "BusStop_03_C",
+    "name": "Ara Town West",
+    "coord": {
+      "x": 267462.62,
+      "y": 1379221.2,
+      "z": -21999.37
+    },
+    "guid": "698a7df341f7424c4364828ddba88b0d"
+  },
+  {
+    "type": "BusStop_03_C",
+    "name": "Ara Town East",
+    "coord": {
+      "x": 334907.34,
+      "y": 1372776.4,
+      "z": -21996.633
+    },
+    "guid": "9ce73f904668b491f568cfa8c9110993"
+  },
+  {
+    "type": "BusStop_03_C",
+    "name": "Ara Supermarket",
+    "coord": {
+      "x": 285894.25,
+      "y": 1362045.8,
+      "z": -20999.412
+    },
+    "guid": "8a71519f47c5ee381d80b693258adeea"
+  },
+  {
+    "type": "BusStop_03_C",
     "name": "Sanho Oil Refinery",
     "coord": {
       "x": -768797.7,
@@ -1214,6 +1264,96 @@
       "z": -19706.777
     },
     "guid": "0e3d98274ba27890cd6b618d8de0a75f"
+  },
+  {
+    "type": "BusStop_03_C",
+    "name": "Ara Police Station",
+    "coord": {
+      "x": 320740.5,
+      "y": 1345290.9,
+      "z": -20049.855
+    },
+    "guid": "d1659e754f9d43931c71e4962f527ad4"
+  },
+  {
+    "type": "BusStop_03_C",
+    "name": "Ara Police Station",
+    "coord": {
+      "x": 318300.0,
+      "y": 1347488.6,
+      "z": -20078.295
+    },
+    "guid": "92b94e2c41a954f8a9195fb6e464c111"
+  },
+  {
+    "type": "BusStop_03_C",
+    "name": "Ara Town Hospital",
+    "coord": {
+      "x": 403488.72,
+      "y": 1317339.4,
+      "z": -18142.883
+    },
+    "guid": "4cd6bb1d46c3f066fa8efabd2439201c"
+  },
+  {
+    "type": "BusStop_03_C",
+    "name": "Ara Town Hospital",
+    "coord": {
+      "x": 402134.0,
+      "y": 1318306.5,
+      "z": -18142.555
+    },
+    "guid": "8c16f0234ab8398a7af8acab9b75f15b"
+  },
+  {
+    "type": "BusStop_03_C",
+    "name": "Ara RV Dealership",
+    "coord": {
+      "x": 208237.92,
+      "y": 1398014.9,
+      "z": -22238.592
+    },
+    "guid": "fcc7c79d4e83a8b278871da394e337d1"
+  },
+  {
+    "type": "BusStop_03_C",
+    "name": "Ara Seafood Restaurant",
+    "coord": {
+      "x": 394266.34,
+      "y": 1431558.1,
+      "z": -22000.053
+    },
+    "guid": "bb19d28942a8b44220ff52aae7252ac3"
+  },
+  {
+    "type": "BusStop_03_C",
+    "name": "Ara Supermarket",
+    "coord": {
+      "x": 285329.28,
+      "y": 1360475.9,
+      "z": -20974.592
+    },
+    "guid": "73ebb4d0468af2eadd4c0d895a667cce"
+  },
+  {
+    "type": "BusStop_03_C",
+    "name": "Ara Town East",
+    "coord": {
+      "x": 336348.28,
+      "y": 1371773.6,
+      "z": -21999.479
+    },
+    "guid": "965d353b45eb9dc77eb0c695a605dada"
+  },
+  {
+    "type": "BusStop_03_C",
+    "name": "Ara Town West",
+    "coord": {
+      "x": 265932.88,
+      "y": 1381790.9,
+      "z": -21998.988
+    },
+    "guid": "22d183c1482e6db2a1de4689b6c5bac7"
   },
   {
     "type": "BusStop_03_C",

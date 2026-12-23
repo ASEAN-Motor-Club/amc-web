@@ -60,6 +60,7 @@ export type DeliveryPointType =
   | 'LogSupply_C'
   | 'LogSupply_Oak_C'
   | 'LogWarehouse_C'
+  | 'MTDeliveryPoint'
   | 'MilitaryBase_C'
   | 'Mine_Coal_C'
   | 'Mine_CopperOre_C'

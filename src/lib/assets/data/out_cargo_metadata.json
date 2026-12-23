@@ -323,6 +323,21 @@
   "Tank_250kL": {
     "type": "_TNone"
   },
+  "ConstructionTimber50": {
+    "type": "_TNone"
+  },
+  "ConstructionOSB20": {
+    "type": "_TNone"
+  },
+  "ConstructionRebar200": {
+    "type": "_TNone"
+  },
+  "ConstructionDrainPipes12": {
+    "type": "_TNone"
+  },
+  "ConstructionInsulation8Packs": {
+    "type": "_TNone"
+  },
   "Transformer_5MVA": {
     "type": "_TNone"
   }
