@@ -1,9 +1,9 @@
 {
   "$schema": "./client-mods.schema.json",
-  "gameVersion": "0.7.20",
+  "gameVersion": "0.7.21",
   "server": "ASEAN Motor Club",
   "installPath": "MotorTown/Content/Paks",
-  "updated": "2026-12-07",
+  "updated": "2026-12-26",
   "groups": [
     {
       "id": "framework",
@@ -115,12 +115,45 @@
           "description": "The table hub that registers the AMC industry, pyramid and missile rows on top of the Data Table Framework. Required for any of the AMC content below to show up.",
           "links": [
             {
-              "label": "zzzz_AMC_Composites_v0.1.0_0.7.20_999_P.pak",
+              "label": "zzzz_AMC_Composites_v0.1.0_0.7.21_999_P.pak",
               "kind": "release",
-              "url": "https://www.aseanmotorclub.com/releases/mods/zzzz_AMC_Composites_v0.1.0_0.7.20_999_P.pak",
-              "size": "0.6 MB"
+              "url": "https://www.aseanmotorclub.com/releases/mods/zzzz_AMC_Composites_v0.1.0_0.7.21_999_P.pak",
+              "size": "0.7 MB"
             }
-          ]
+          ],
+          "files": ["zzzz_AMC_Composites_v0.1.0_0.7.21_999_P.pak"]
+        },
+        {
+          "id": "amc-industry",
+          "name": "AMC Industry",
+          "author": "ASEAN Motor Club",
+          "description": "Ten new cargo types and their production recipes — brick and glass pallets, takeaway meals, industrial pumps, generators and fridges, construction and mining equipment — the supply chain the AMC buildings and the Pyramid megaproject are built from.",
+          "links": [
+            {
+              "label": "zzzzz_AMC_Industry_v0.5.0_0.7.21_DTFCompat_100_P.pak",
+              "kind": "release",
+              "url": "https://www.aseanmotorclub.com/releases/mods/zzzzz_AMC_Industry_v0.5.0_0.7.21_DTFCompat_100_P.pak",
+              "size": "2.1 MB"
+            }
+          ],
+          "files": ["zzzzz_AMC_Industry_v0.5.0_0.7.21_DTFCompat_100_P.pak"],
+          "note": "Required for the AMC Pyramid build chain below."
+        },
+        {
+          "id": "amc-pyramid",
+          "name": "AMC Pyramid",
+          "author": "ASEAN Motor Club",
+          "description": "The AMC Pyramid megaproject: a multi-stage Pyramid construction site plus five supporting businesses you can build on your plot — Brickworks, Glassworks, Glasshouse, Restaurant and Equipment Workshop, each with three upgrade tiers. Blueprints appear as building items at the plot build interaction.",
+          "links": [
+            {
+              "label": "zzzzz_AMC_Pyramid_v0.9.2_0.7.21_CLIENT_100_P.pak",
+              "kind": "release",
+              "url": "https://www.aseanmotorclub.com/releases/mods/zzzzz_AMC_Pyramid_v0.9.2_0.7.21_CLIENT_100_P.pak",
+              "size": "2.9 MB"
+            }
+          ],
+          "files": ["zzzzz_AMC_Pyramid_v0.9.2_0.7.21_CLIENT_100_P.pak"],
+          "note": "Requires AMC Industry and AMC Composites above."
         },
         {
           "id": "amc-missiles",
@@ -129,15 +162,15 @@
           "description": "Three constructible plants (Launch Complex, Missile Assembly, Uranium Enrichment) and the uranium ore → enriched uranium → missile cargo chain, with paid build stages and freight to move.",
           "links": [
             {
-              "label": "zzz_AMC_Missile_v0.1.6_0.7.20_CLIENT_P.pak",
+              "label": "zzz_AMC_Missile_v0.1.7_0.7.21_CLIENT_P.pak",
               "kind": "release",
-              "url": "https://www.aseanmotorclub.com/releases/mods/zzz_AMC_Missile_v0.1.6_0.7.20_CLIENT_P.pak",
+              "url": "https://www.aseanmotorclub.com/releases/mods/zzz_AMC_Missile_v0.1.7_0.7.21_CLIENT_P.pak",
               "size": "11.9 MB"
             },
             {
-              "label": "zzz_AMC_MissileCargo_v0.1.6_0.7.20_P.pak",
+              "label": "zzz_AMC_MissileCargo_v0.1.7_0.7.21_P.pak",
               "kind": "release",
-              "url": "https://www.aseanmotorclub.com/releases/mods/zzz_AMC_MissileCargo_v0.1.6_0.7.20_P.pak",
+              "url": "https://www.aseanmotorclub.com/releases/mods/zzz_AMC_MissileCargo_v0.1.7_0.7.21_P.pak",
               "size": "1.9 MB"
             },
             {
@@ -145,6 +178,10 @@
               "kind": "doc",
               "url": "https://www.aseanmotorclub.com/releases/mods/missiles.html"
             }
+          ],
+          "files": [
+            "zzz_AMC_Missile_v0.1.7_0.7.21_CLIENT_P.pak",
+            "zzz_AMC_MissileCargo_v0.1.7_0.7.21_P.pak"
           ],
           "note": "Install both paks, plus AMC Composites above."
         }
