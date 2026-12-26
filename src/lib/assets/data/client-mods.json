@@ -90,7 +90,7 @@
           "id": "overseas-imports",
           "name": "Overseas Imports",
           "author": "Cathe0n",
-          "description": "Eleven imported cars — RX-7 FD3S, NSX NA1, S2000, Civic EG6, Integra DC5 Type R, Evo V, Celica SS-I, MR-S, City Turbo II, Civic Si and a 1967 Beetle — hidden around the island. On our server they are also sold at the Overseas Imports dealership.",
+          "description": "Eighteen imported cars — RX-7 FD3S, RX-7 FC, NSX NA1, S2000, Civic EG6, Civic Si, Integra DC5 Type R, Evo V, Celica SS-I, MR-S, City Turbo II, AE86, Skyline R34, Impreza 22B, 500E, F40, 1967 Beetle and the Toyota Fortuner — hidden around the island. On our server they are also sold at the Overseas Imports dealerships — the Fortuner's pad is in Gapa, by the Gapa Supermarket.",
           "links": [
             {
               "label": "Nexus Mods",
@@ -98,7 +98,7 @@
               "url": "https://www.nexusmods.com/motortownbehindthewheel/mods/247"
             }
           ],
-          "note": "The download contains two paks (Overseas_Import_cars.pak and zzzzzOverseas_Import_Compat__P.pak). Install both."
+          "note": "The download contains two paks (OverseasImport_v7_P.pak and zzzzzOverseas_Import_Compat__P.pak). Install both, and delete any older Overseas Import paks first — v7 is for game 0.7.21 only."
         }
       ]
     },
