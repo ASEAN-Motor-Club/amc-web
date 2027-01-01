@@ -250,6 +250,29 @@
   },
   "map": {
     "head": "{siteName} | Map",
+    "fire": "Fire",
+    "fire_label": "Fire #{id}",
+    "fire_cells": [
+      {
+        "declarations": ["input cells", "local p = cells: plural"],
+        "selectors": ["p"],
+        "match": {
+          "p=one": "{cells} cell",
+          "p=other": "{cells} cells"
+        }
+      }
+    ],
+    "rescue_request": "Rescue request",
+    "rescue_responders": [
+      {
+        "declarations": ["input count", "local p = count: plural"],
+        "selectors": ["p"],
+        "match": {
+          "p=one": "{count} responder",
+          "p=other": "{count} responders"
+        }
+      }
+    ],
     "point_of_interests": "Points of interest",
     "delivery_point": "Delivery Point",
     "house": "House",
@@ -304,12 +327,17 @@
       "map": "MAP",
       "jobs": "JOBS",
       "jobs_c": "J*BS",
+      "rescue": "RESCUE",
       "delivery": "DELI",
       "players": "PLAYER"
     },
     "start_search": "Start typing to search...",
     "no_results": "No results found.",
     "poi": {
+      "fire": "Active Fires",
+      "fire_desc": "Fires burning right now — cell count on each marker",
+      "rescue": "Rescue Requests",
+      "rescue_desc": "Recent /rescue calls — the marker disappears 10 minutes after the request",
       "delivery": "Delivery points",
       "delivery_desc": "Delivery stations & supply routes",
       "jobs_only": "Jobs only",
@@ -481,6 +509,49 @@
       "dark": "Dark Theme",
       "light": "Light Theme"
     }
+  },
+  "leaderboard": {
+    "rescue_title": "Rescue Leaderboard",
+    "fire_title": "Fire Leaderboard",
+    "this_week": "This Week",
+    "all_time": "All-Time",
+    "no_rescue_responses": "No rescue responses yet.",
+    "no_rescue_responses_week": "No rescue responses yet this week.",
+    "no_fire_responses": "No fire responses yet.",
+    "no_fire_responses_week": "No fire responded to yet this week.",
+    "responses": [
+      {
+        "declarations": ["input count", "local p = count: plural"],
+        "selectors": ["p"],
+        "match": {
+          "p=one": "{count} response",
+          "p=other": "{count} responses"
+        }
+      }
+    ],
+    "fires": [
+      {
+        "declarations": ["input count", "local p = count: plural"],
+        "selectors": ["p"],
+        "match": {
+          "p=one": "{count} fire",
+          "p=other": "{count} fires"
+        }
+      }
+    ],
+    "ladder": "FD Rank Ladder",
+    "nobody_yet": "nobody yet",
+    "next_promotion": "Next promotion: {name} — {cells} / {threshold} cells → {rank}",
+    "more": "+{count} more"
+  },
+  "rescue": {
+    "head": "{siteName} | Rescue & Fire",
+    "title": "Rescue & Fire",
+    "no_fires": "No fires burning right now.",
+    "no_rescues": "No active rescue requests.",
+    "unknown_place": "Unknown place",
+    "burning": "Burning for {time}",
+    "expires_in": "Expires in {time}"
   },
   "jobs": {
     "head": "{siteName} | Jobs",

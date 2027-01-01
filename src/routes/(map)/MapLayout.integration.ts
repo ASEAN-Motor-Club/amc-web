@@ -132,6 +132,9 @@ describe('(map) layout', () => {
         .element(page.getByRole('link', { name: m['map.side_menu.jobs']() }))
         .toBeVisible();
       await expect
+        .element(page.getByRole('link', { name: m['map.side_menu.rescue']() }))
+        .toBeVisible();
+      await expect
         .element(page.getByRole('link', { name: m['map.side_menu.map']() }))
         .toBeVisible();
     });

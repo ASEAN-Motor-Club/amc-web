@@ -1,5 +1,11 @@
 import * as THREE from 'three';
-import { PointType, type PlayerData, type TeleportPoint } from '#lib/components/Map/Map/types.ts';
+import {
+  PointType,
+  type FireData,
+  type PlayerData,
+  type RescueData,
+  type TeleportPoint,
+} from '#lib/components/Map/Map/types.ts';
 import type { DeliveryPoint } from '#lib/data/deliveryPoint.ts';
 import type { House } from '#lib/data/house.ts';
 import type { Pin } from '#lib/schema/pin.ts';
@@ -41,7 +47,7 @@ export interface PoiInput {
   pointType: PointType;
   id: string;
   coord: Vector3;
-  info: DeliveryPoint | House | PlayerData | Pin | TeleportPoint;
+  info: DeliveryPoint | House | PlayerData | Pin | TeleportPoint | FireData | RescueData;
   /** 1 = source of an active job, 2 = destination, 0/absent = no job (OL delivery style). */
   jobs?: 0 | 1 | 2;
   /** House nobody rents (OL house style). */
@@ -57,7 +63,7 @@ export interface PoiMarker {
   /** On-screen text height for the label, in CSS px. */
   sizeCss: number;
   id: string;
-  info: DeliveryPoint | House | PlayerData | Pin | TeleportPoint;
+  info: DeliveryPoint | House | PlayerData | Pin | TeleportPoint | FireData | RescueData;
   /** Job role for delivery points: 1 = source, 2 = destination, else 0/undefined. */
   jobs?: 0 | 1 | 2;
   /** Vacant house - drawn with the vacant palette. */
@@ -152,6 +158,8 @@ const DOT_LAYER_RANK: Record<number, number> = {
   [PointType.Teleport]: 3,
   [PointType.Pin]: 4,
   [PointType.ShortcutZone]: 5,
+  [PointType.Fire]: 6,
+  [PointType.Rescue]: 7,
 };
 /** Dots draw above ground overlays (0) and below labels (2); fractions keep the layer order. */
 const dotRenderOrder = (pointType: PointType): number => 1 + DOT_LAYER_RANK[pointType] * 0.01;

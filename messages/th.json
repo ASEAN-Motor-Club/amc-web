@@ -246,6 +246,27 @@
   },
   "map": {
     "head": "{siteName} | แผนที่",
+    "fire": "ไฟไหม้",
+    "fire_label": "ไฟ #{id}",
+    "fire_cells": [
+      {
+        "declarations": ["input cells", "local p = cells: plural"],
+        "selectors": ["p"],
+        "match": {
+          "p=other": "{cells} เซลล์"
+        }
+      }
+    ],
+    "rescue_request": "คำขอความช่วยเหลือ",
+    "rescue_responders": [
+      {
+        "declarations": ["input count", "local p = count: plural"],
+        "selectors": ["p"],
+        "match": {
+          "p=other": "ผู้ช่วยเหลือ {count} คน"
+        }
+      }
+    ],
     "point_of_interests": "จุดสนใจ",
     "delivery_point": "จุดรับส่งสินค้า",
     "house": "บ้าน",
@@ -292,12 +313,17 @@
       "map": "แผนที่",
       "jobs": "งาน",
       "jobs_c": "ง*น",
+      "rescue": "กู้ภัย",
       "delivery": "รับส่ง",
       "players": "ผู้เล่น"
     },
     "start_search": "เริ่มพิมพ์เพื่อค้นหา...",
     "no_results": "ไม่พบผลลัพธ์",
     "poi": {
+      "fire": "ไฟที่กำลังไหม้",
+      "fire_desc": "ไฟที่กำลังไหม้อยู่ตอนนี้ — แสดงจำนวนเซลล์บนหมุด",
+      "rescue": "คำขอความช่วยเหลือ",
+      "rescue_desc": "คำขอ /rescue ล่าสุด — หมุดจะหายไป 10 นาทีหลังคำขอ",
       "delivery": "จุดรับส่งสินค้า",
       "delivery_desc": "สถานีขนส่ง & เส้นทางจัดส่ง",
       "jobs_only": "เฉพาะงาน",
@@ -468,6 +494,49 @@
       "dark": "ธีมมืด",
       "light": "ธีมสว่าง"
     }
+  },
+  "leaderboard": {
+    "rescue_title": "อันดับกู้ภัย",
+    "fire_title": "อันดับนักผจญเพลิง",
+    "this_week": "สัปดาห์นี้",
+    "all_time": "ตลอดกาล",
+    "no_rescue_responses": "ยังไม่มีการตอบรับการกู้ภัย",
+    "no_rescue_responses_week": "ยังไม่มีการตอบรับการกู้ภัยในสัปดาห์นี้",
+    "no_fire_responses": "ยังไม่มีการตอบรับไฟไหม้",
+    "no_fire_responses_week": "ยังไม่มีการตอบรับไฟไหม้ในสัปดาห์นี้",
+    "responses": [
+      {
+        "declarations": ["input count", "local p = count: plural"],
+        "selectors": ["p"],
+        "match": {
+          "p=one": "{count} ครั้ง",
+          "p=other": "{count} ครั้ง"
+        }
+      }
+    ],
+    "fires": [
+      {
+        "declarations": ["input count", "local p = count: plural"],
+        "selectors": ["p"],
+        "match": {
+          "p=one": "{count} ครั้ง",
+          "p=other": "{count} ครั้ง"
+        }
+      }
+    ],
+    "ladder": "บันไดยศ FD",
+    "nobody_yet": "ยังไม่มีใคร",
+    "next_promotion": "เลื่อนยศถัดไป: {name} — {cells} / {threshold} เซลล์ → {rank}",
+    "more": "+อีก {count}"
+  },
+  "rescue": {
+    "head": "{siteName} | กู้ภัยและไฟไหม้",
+    "title": "กู้ภัยและไฟไหม้",
+    "no_fires": "ไม่มีไฟไหม้ในขณะนี้",
+    "no_rescues": "ไม่มีคำขอความช่วยเหลือในขณะนี้",
+    "unknown_place": "ไม่ทราบสถานที่",
+    "burning": "ไหม้มาแล้ว {time}",
+    "expires_in": "หมดอายุใน {time}"
   },
   "jobs": {
     "head": "{siteName} | งาน",

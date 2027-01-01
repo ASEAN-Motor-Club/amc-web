@@ -8,8 +8,10 @@
     PointType,
     type MapFeature,
     type MapSelection,
+    type FireData,
     type MapState,
     type PlayerData,
+    type RescueData,
     type TeleportPoint,
   } from '#lib/components/Map/Map/types.ts';
   import { getMtLocale } from '#lib/utils/getMtLocale.ts';
@@ -75,6 +77,10 @@
     pinsData: Pins;
     teleportData: TeleportPoint[];
     shortcutZoneData: ShortcutZone[];
+    /** Fires currently burning (live fire layer) */
+    fireData?: FireData[];
+    /** Recent rescue requests, already filtered to the 10-minute TTL */
+    rescueData?: RescueData[];
     /** The game's road network (`out_road.json`), drawn under every marker */
     roadData?: Road[];
     /** Lines to draw around the hovered or locked delivery point */
@@ -103,6 +109,8 @@
     pinsData,
     teleportData,
     shortcutZoneData,
+    fireData = [],
+    rescueData = [],
     roadData = [],
     deliveryLineData,
     selection,
@@ -225,6 +233,28 @@
     }));
   });
 
+  // Marker ids are global across every type (the pin layer already uses bare
+  // indexes), so the live layers prefix theirs.
+  const firePois = $derived.by(() => {
+    if (!mapState.fire) return [];
+    return fireData.map((fire) => ({
+      pointType: PointType.Fire,
+      id: `fire-${fire.id}`,
+      coord: fire.coord,
+      info: fire,
+    }));
+  });
+
+  const rescuePois = $derived.by(() => {
+    if (!mapState.rescue) return [];
+    return rescueData.map((request) => ({
+      pointType: PointType.Rescue,
+      id: `rescue-${request.id}`,
+      coord: request.coord,
+      info: request,
+    }));
+  });
+
   /** Bumped after every marker reconcile, so effects that look markers up (selection, lock-follow)
    * run again once a marker exists or moved - `markerById` itself is not reactive. */
   let markerRevision = $state(0);
@@ -256,6 +286,16 @@
     three.poiManager.setPoisFor(PointType.Teleport, teleportPois);
     markersChanged();
   });
+  $effect(() => {
+    if (!three) return;
+    three.poiManager.setPoisFor(PointType.Fire, firePois);
+    markersChanged();
+  });
+  $effect(() => {
+    if (!three) return;
+    three.poiManager.setPoisFor(PointType.Rescue, rescuePois);
+    markersChanged();
+  });
 
   // ---- labels: one label concern per effect, re-applied when that type's set changes
   // (a toggled layer recreates markers which need their labels set again). ----
@@ -277,6 +317,17 @@
     const show = mapState.teleportLabels;
     for (const marker of pm.markersOf(PointType.Teleport)) {
       pm.setLabel(marker.id, show ? (marker.info as TeleportPoint).name : '');
+    }
+  });
+  // The label carries the fire's AMC id — the number the /fire board lists and
+  // /fire <id> claims — so a player can read it off the map and claim it in
+  // game. The cell count stays in the tooltip.
+  $effect(() => {
+    if (!three) return;
+    void firePois;
+    const pm = three.poiManager;
+    for (const marker of pm.markersOf(PointType.Fire)) {
+      pm.setLabel(marker.id, m['map.fire_label']({ id: (marker.info as FireData).id }));
     }
   });
   $effect(() => {

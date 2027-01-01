@@ -15,6 +15,7 @@ const pages: Record<Exclude<(typeof sitemapPaths)[number], '/'>, LlmsPage> = {
   '/players': { title: () => m['players.title']() },
   '/housing': { title: () => m['housing.title']() },
   '/jobs': { title: () => m['jobs.title']() },
+  '/rescue': { title: () => m['rescue.title']() },
   '/deliveries': { title: () => m['delivery.title']() },
   '/radio': { title: () => m['radio.title']() },
   '/track': { title: () => m['track_editor.title']() },

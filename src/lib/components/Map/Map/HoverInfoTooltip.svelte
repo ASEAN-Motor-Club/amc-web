@@ -48,6 +48,10 @@
         return m['map.house']();
       case PointType.Teleport:
         return m['map.teleport_point']();
+      case PointType.Fire:
+        return m['map.fire']();
+      case PointType.Rescue:
+        return m['map.rescue_request']();
     }
   });
 
@@ -114,6 +118,10 @@
           {hoverInfo.info.name}
         {:else if hoverInfo.pointType === PointType.Delivery}
           {getMtLocale(hoverInfo.info.name)}
+        {:else if hoverInfo.pointType === PointType.Fire}
+          {hoverInfo.info.place || `#${hoverInfo.info.id}`}
+        {:else if hoverInfo.pointType === PointType.Rescue}
+          {hoverInfo.info.message || m['map.rescue_request']()}
         {:else}
           {stripPlayerRoleTag(hoverInfo.info.name)}
         {/if}
@@ -126,6 +134,14 @@
           <HousingInfo {hoverInfo} {houseData} {depotData} />
         {:else if hoverInfo.pointType === PointType.Player}
           <PlayerInfo {hoverInfo} />
+        {:else if hoverInfo.pointType === PointType.Fire}
+          <div class="text-xs font-semibold text-text-300">
+            {m['map.fire_cells']({ cells: hoverInfo.info.cells })}
+          </div>
+        {:else if hoverInfo.pointType === PointType.Rescue}
+          <div class="text-xs font-semibold text-text-300">
+            {m['map.rescue_responders']({ count: hoverInfo.info.responderCount })}
+          </div>
         {:else}
           <TeleportInfo {hoverInfo} />
         {/if}

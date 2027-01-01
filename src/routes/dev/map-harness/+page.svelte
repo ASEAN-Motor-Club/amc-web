@@ -61,6 +61,8 @@
       houseVacantOnly: false,
       houseSevereOnly: false,
       houseLabels: true,
+      fire: true,
+      rescue: true,
     };
     for (const key of params.get('on')?.split(',').filter(Boolean) ?? []) {
       if (key in state) state[key as keyof MapState] = true;

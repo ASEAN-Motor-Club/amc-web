@@ -250,6 +250,29 @@
   },
   "map": {
     "head": "{siteName} | Peta",
+    "fire": "Kebakaran",
+    "fire_label": "Kebakaran #{id}",
+    "fire_cells": [
+      {
+        "declarations": ["input cells", "local p = cells: plural"],
+        "selectors": ["p"],
+        "match": {
+          "p=one": "{cells} sel",
+          "p=other": "{cells} sel"
+        }
+      }
+    ],
+    "rescue_request": "Permintaan penyelamatan",
+    "rescue_responders": [
+      {
+        "declarations": ["input count", "local p = count: plural"],
+        "selectors": ["p"],
+        "match": {
+          "p=one": "{count} penolong",
+          "p=other": "{count} penolong"
+        }
+      }
+    ],
     "point_of_interests": "Titik-titik penting",
     "delivery_point": "Titik Pengantaran",
     "house": "Rumah",
@@ -297,12 +320,17 @@
       "map": "PETA",
       "jobs": "KERJA",
       "jobs_c": "K*RJA",
+      "rescue": "RESCUE",
       "delivery": "KIRIM",
       "players": "PMAIN"
     },
     "start_search": "Mulai mengetik untuk mencari...",
     "no_results": "Tidak ada hasil.",
     "poi": {
+      "fire": "Kebakaran Aktif",
+      "fire_desc": "Kebakaran yang sedang terjadi — jumlah sel tampil di penanda",
+      "rescue": "Permintaan Penyelamatan",
+      "rescue_desc": "Panggilan /rescue terbaru — penanda hilang 10 menit setelah permintaan",
       "delivery": "Titik-titik pengantaran",
       "delivery_desc": "Stasiun pengiriman & rute pasokan",
       "jobs_only": "Hanya pekerjaan",
@@ -474,6 +502,49 @@
       "dark": "Tema Gelap",
       "light": "Tema Terang"
     }
+  },
+  "leaderboard": {
+    "rescue_title": "Peringkat Penyelamatan",
+    "fire_title": "Peringkat Kebakaran",
+    "this_week": "Minggu Ini",
+    "all_time": "Sepanjang Masa",
+    "no_rescue_responses": "Belum ada respons penyelamatan.",
+    "no_rescue_responses_week": "Belum ada respons penyelamatan minggu ini.",
+    "no_fire_responses": "Belum ada respons kebakaran.",
+    "no_fire_responses_week": "Belum ada respons kebakaran minggu ini.",
+    "responses": [
+      {
+        "declarations": ["input count", "local p = count: plural"],
+        "selectors": ["p"],
+        "match": {
+          "p=one": "{count} respons",
+          "p=other": "{count} respons"
+        }
+      }
+    ],
+    "fires": [
+      {
+        "declarations": ["input count", "local p = count: plural"],
+        "selectors": ["p"],
+        "match": {
+          "p=one": "{count} kebakaran",
+          "p=other": "{count} kebakaran"
+        }
+      }
+    ],
+    "ladder": "Tangga Pangkat FD",
+    "nobody_yet": "belum ada",
+    "next_promotion": "Promosi berikutnya: {name} — {cells} / {threshold} sel → {rank}",
+    "more": "+{count} lagi"
+  },
+  "rescue": {
+    "head": "{siteName} | Penyelamatan & Kebakaran",
+    "title": "Penyelamatan & Kebakaran",
+    "no_fires": "Tidak ada kebakaran saat ini.",
+    "no_rescues": "Tidak ada permintaan penyelamatan aktif.",
+    "unknown_place": "Lokasi tidak diketahui",
+    "burning": "Terbakar selama {time}",
+    "expires_in": "Berakhir dalam {time}"
   },
   "jobs": {
     "head": "{siteName} | Pekerjaan",

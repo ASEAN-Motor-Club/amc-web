@@ -11,6 +11,7 @@
   import type { PlayerData } from '../Map/types.ts';
   import Players from '../Players/Players.svelte';
   import Jobs from '../Jobs/Jobs.svelte';
+  import Rescue from '../Rescue/Rescue.svelte';
   import type { DeliveryJob, DepotData, HouseData } from '#lib/api/types.ts';
   import JobDetails from '../Jobs/JobDetails.svelte';
 
@@ -209,6 +210,17 @@
         href={getCollapsibleHref('jobs')}
         current={openCollapsible === 'jobs'}
       />
+      <CollapsibleButton
+        class={[
+          'h-12 flex-1 hover:bg-red-700/20 hover:text-red-800 active:bg-red-800/20 sm:w-full hover:dark:text-red-500',
+          openCollapsible === 'rescue' &&
+            'bg-red-800/20 text-red-800 contrast-more:text-red-950 dark:text-red-500 dark:contrast-more:text-red-300',
+        ]}
+        icon="icon-[material-symbols--local-fire-department-rounded]"
+        text={m['map.side_menu.rescue']()}
+        href={getCollapsibleHref('rescue')}
+        current={openCollapsible === 'rescue'}
+      />
     </div>
     {#if openCollapsible === 'deliveries' && openCollapsibleId}
       <div
@@ -259,6 +271,10 @@
           <Jobs {jobsData} loading={jobsDataLoading} fullScreen={showFull} />
         </CollapsibleContentWrapper>
       {/if}
+    {:else if openCollapsible === 'rescue'}
+      <CollapsibleContentWrapper>
+        <Rescue fullScreen={showFull} />
+      </CollapsibleContentWrapper>
     {:else if openCollapsible === 'deliveries'}
       {#if openCollapsibleId}
         {#key openCollapsibleId}

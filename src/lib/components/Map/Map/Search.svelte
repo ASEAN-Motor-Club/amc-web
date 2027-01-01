@@ -52,7 +52,7 @@
       .filter((point) => point.type !== 'Resident_C')
       .map((point) => ({
         ...point,
-        pointType: PointType.Delivery,
+        pointType: PointType.Delivery as const,
         supplyText: point.allSupply.map((i) => getMtLocale(cargoName[i])).join(', '),
         demandText: point.allDemand.map((i) => getMtLocale(cargoName[i])).join(', '),
       })),
@@ -63,14 +63,14 @@
       ...point,
       name: houseData?.[point.name]?.ownerName ?? '',
       guid: point.name,
-      pointType: PointType.House,
+      pointType: PointType.House as const,
     })),
   );
 
   const pinsData = $derived.by(() => {
     return pinsDataProps.map((pin, i) => ({
       ...pin,
-      pointType: PointType.Pin,
+      pointType: PointType.Pin as const,
       name: pin.label,
       guid: i.toString(),
       coord: {
