@@ -510,6 +510,40 @@
       "light": "Light Theme"
     }
   },
+  "leaderboard": {
+    "rescue_title": "Rescue Leaderboard",
+    "fire_title": "Fire Leaderboard",
+    "this_week": "This Week",
+    "all_time": "All-Time",
+    "no_rescue_responses": "No rescue responses yet.",
+    "no_rescue_responses_week": "No rescue responses yet this week.",
+    "no_fire_responses": "No fire responses yet.",
+    "no_fire_responses_week": "No fire responded to yet this week.",
+    "responses": [
+      {
+        "declarations": ["input count", "local p = count: plural"],
+        "selectors": ["p"],
+        "match": {
+          "p=one": "{count} response",
+          "p=other": "{count} responses"
+        }
+      }
+    ],
+    "fires": [
+      {
+        "declarations": ["input count", "local p = count: plural"],
+        "selectors": ["p"],
+        "match": {
+          "p=one": "{count} fire",
+          "p=other": "{count} fires"
+        }
+      }
+    ],
+    "ladder": "FD Rank Ladder",
+    "nobody_yet": "nobody yet",
+    "next_promotion": "Next promotion: {name} — {cells} / {threshold} cells → {rank}",
+    "more": "+{count} more"
+  },
   "rescue": {
     "head": "{siteName} | Rescue & Fire",
     "title": "Rescue & Fire",

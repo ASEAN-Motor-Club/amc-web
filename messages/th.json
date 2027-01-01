@@ -495,6 +495,40 @@
       "light": "ธีมสว่าง"
     }
   },
+  "leaderboard": {
+    "rescue_title": "อันดับกู้ภัย",
+    "fire_title": "อันดับนักผจญเพลิง",
+    "this_week": "สัปดาห์นี้",
+    "all_time": "ตลอดกาล",
+    "no_rescue_responses": "ยังไม่มีการตอบรับการกู้ภัย",
+    "no_rescue_responses_week": "ยังไม่มีการตอบรับการกู้ภัยในสัปดาห์นี้",
+    "no_fire_responses": "ยังไม่มีการตอบรับไฟไหม้",
+    "no_fire_responses_week": "ยังไม่มีการตอบรับไฟไหม้ในสัปดาห์นี้",
+    "responses": [
+      {
+        "declarations": ["input count", "local p = count: plural"],
+        "selectors": ["p"],
+        "match": {
+          "p=one": "{count} ครั้ง",
+          "p=other": "{count} ครั้ง"
+        }
+      }
+    ],
+    "fires": [
+      {
+        "declarations": ["input count", "local p = count: plural"],
+        "selectors": ["p"],
+        "match": {
+          "p=one": "{count} ครั้ง",
+          "p=other": "{count} ครั้ง"
+        }
+      }
+    ],
+    "ladder": "บันไดยศ FD",
+    "nobody_yet": "ยังไม่มีใคร",
+    "next_promotion": "เลื่อนยศถัดไป: {name} — {cells} / {threshold} เซลล์ → {rank}",
+    "more": "+อีก {count}"
+  },
   "rescue": {
     "head": "{siteName} | กู้ภัยและไฟไหม้",
     "title": "กู้ภัยและไฟไหม้",

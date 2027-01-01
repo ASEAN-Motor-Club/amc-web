@@ -503,6 +503,40 @@
       "light": "Tema Terang"
     }
   },
+  "leaderboard": {
+    "rescue_title": "Peringkat Penyelamatan",
+    "fire_title": "Peringkat Kebakaran",
+    "this_week": "Minggu Ini",
+    "all_time": "Sepanjang Masa",
+    "no_rescue_responses": "Belum ada respons penyelamatan.",
+    "no_rescue_responses_week": "Belum ada respons penyelamatan minggu ini.",
+    "no_fire_responses": "Belum ada respons kebakaran.",
+    "no_fire_responses_week": "Belum ada respons kebakaran minggu ini.",
+    "responses": [
+      {
+        "declarations": ["input count", "local p = count: plural"],
+        "selectors": ["p"],
+        "match": {
+          "p=one": "{count} respons",
+          "p=other": "{count} respons"
+        }
+      }
+    ],
+    "fires": [
+      {
+        "declarations": ["input count", "local p = count: plural"],
+        "selectors": ["p"],
+        "match": {
+          "p=one": "{count} kebakaran",
+          "p=other": "{count} kebakaran"
+        }
+      }
+    ],
+    "ladder": "Tangga Pangkat FD",
+    "nobody_yet": "belum ada",
+    "next_promotion": "Promosi berikutnya: {name} — {cells} / {threshold} sel → {rank}",
+    "more": "+{count} lagi"
+  },
   "rescue": {
     "head": "{siteName} | Penyelamatan & Kebakaran",
     "title": "Penyelamatan & Kebakaran",
