@@ -251,6 +251,7 @@
   "map": {
     "head": "{siteName} | Map",
     "fire": "Fire",
+    "fire_label": "Fire #{id}",
     "fire_cells": [
       {
         "declarations": ["input cells", "local p = cells: plural"],

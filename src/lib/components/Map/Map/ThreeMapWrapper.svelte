@@ -319,14 +319,15 @@
       pm.setLabel(marker.id, show ? (marker.info as TeleportPoint).name : '');
     }
   });
-  // Fire size rides on the label: it is the number that tells a small fire
-  // from one worth driving to.
+  // The label carries the fire's AMC id — the number the /fire board lists and
+  // /fire <id> claims — so a player can read it off the map and claim it in
+  // game. The cell count stays in the tooltip.
   $effect(() => {
     if (!three) return;
     void firePois;
     const pm = three.poiManager;
     for (const marker of pm.markersOf(PointType.Fire)) {
-      pm.setLabel(marker.id, m['map.fire_cells']({ cells: (marker.info as FireData).cells }));
+      pm.setLabel(marker.id, m['map.fire_label']({ id: (marker.info as FireData).id }));
     }
   });
   $effect(() => {

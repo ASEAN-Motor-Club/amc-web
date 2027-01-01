@@ -251,6 +251,7 @@
   "map": {
     "head": "{siteName} | Peta",
     "fire": "Kebakaran",
+    "fire_label": "Kebakaran #{id}",
     "fire_cells": [
       {
         "declarations": ["input cells", "local p = cells: plural"],

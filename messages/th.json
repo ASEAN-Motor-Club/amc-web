@@ -247,6 +247,7 @@
   "map": {
     "head": "{siteName} | แผนที่",
     "fire": "ไฟไหม้",
+    "fire_label": "ไฟ #{id}",
     "fire_cells": [
       {
         "declarations": ["input cells", "local p = cells: plural"],
