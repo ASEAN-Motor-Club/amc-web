@@ -44,7 +44,9 @@
   <CommonHead class="border-b border-gray-500/20">{m['rescue.title']()}</CommonHead>
   <div class="overflow-y-auto p-8">
     <section class="flex flex-col gap-4">
-      <h2 class="text-lg font-bold tracking-wide text-orange-600 uppercase dark:text-orange-400">
+      <h2
+        class="text-lg font-bold tracking-wide text-orange-800 uppercase contrast-more:text-orange-900 dark:text-orange-400 dark:contrast-more:text-orange-300"
+      >
         {m['map.poi.fire']()}
       </h2>
       {#if firesLoading}
@@ -63,14 +65,14 @@
                 <span class="text-lg font-semibold">
                   {m['map.fire_label']({ id: fire.id })}
                 </span>
-                <span class="text-xs text-text-500">
+                <span class="text-xs text-text-600 dark:text-text-400">
                   {m['map.fire_cells']({ cells: fire.cells })}
                 </span>
               </div>
               <div class="text-sm">
                 {fire.place || m['rescue.unknown_place']()}
               </div>
-              <div class="text-xs text-text-500">
+              <div class="text-xs text-text-600 dark:text-text-400">
                 {m['rescue.burning']({
                   time: timeLeft(Date.parse(fire.first_seen)),
                 })}
@@ -82,7 +84,9 @@
     </section>
 
     <section class="mt-10 flex flex-col gap-4">
-      <h2 class="text-lg font-bold tracking-wide text-blue-600 uppercase dark:text-blue-400">
+      <h2
+        class="text-lg font-bold tracking-wide text-blue-700 uppercase contrast-more:text-blue-900 dark:text-blue-400 dark:contrast-more:text-blue-300"
+      >
         {m['map.poi.rescue']()}
       </h2>
       {#if rescuesLoading}
@@ -100,7 +104,7 @@
               <span class="text-lg font-semibold">
                 {request.message || m['map.rescue_request']()}
               </span>
-              <div class="text-xs text-text-500">
+              <div class="text-xs text-text-600 dark:text-text-400">
                 {m['map.rescue_responders']({ count: request.responder_count })} ·
                 {m['rescue.expires_in']({
                   time: timeLeft(Date.parse(request.timestamp) + RESCUE_MARKER_TTL_MS),
