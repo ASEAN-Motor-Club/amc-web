@@ -9,6 +9,28 @@ export const enum PointType {
   Pin,
   Teleport,
   ShortcutZone,
+  Fire,
+  Rescue,
+}
+
+/** A burning fire on the live fire layer: where it is, how big, and what it is called. */
+export interface FireData {
+  id: number;
+  coord: Vector3;
+  /** Announced place name, or '' when the game has not named one near it. */
+  place: string;
+  /** Peak cells the fire has grown to. */
+  cells: number;
+}
+
+/** A live rescue request marker: where help was asked for and when it drops off. */
+export interface RescueData {
+  id: number;
+  coord: Vector3;
+  message: string;
+  /** Epoch ms the marker leaves the map at (request time + the TTL). */
+  expiresAt: number;
+  responderCount: number;
 }
 
 export interface TeleportPoint {
@@ -24,7 +46,9 @@ export type MapFeature =
   | { pointType: PointType.Delivery; info: DeliveryPoint }
   | { pointType: PointType.House; info: House }
   | { pointType: PointType.Player; info: PlayerData }
-  | { pointType: PointType.Teleport; info: TeleportPoint };
+  | { pointType: PointType.Teleport; info: TeleportPoint }
+  | { pointType: PointType.Fire; info: FireData }
+  | { pointType: PointType.Rescue; info: RescueData };
 
 /** Point the map locks onto, driven by the URL: "view on map", search, or a map click */
 export interface MapSelection {
@@ -79,6 +103,10 @@ export interface MapState {
   /** Debug-only (dev builds): draw roads with the SDF pass, else the mesh. Defaults to
    * `roadRenderer()` - the mesh on phones and tablets. */
   debugSdfRoads: boolean;
+  /** Live: fires currently burning */
+  fire: boolean;
+  /** Live: recent rescue requests, dropped 10 minutes after the request */
+  rescue: boolean;
   jobOnly: boolean;
   houseVacantOnly: boolean;
   /** Houses whose depot is nearly out of stock - mutually exclusive with vacantOnly. */
@@ -112,4 +140,6 @@ export const enum PoiType {
   DebugTileLevel,
   DebugStats,
   DebugSdfRoads,
+  Fire,
+  Rescue,
 }

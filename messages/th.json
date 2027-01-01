@@ -246,6 +246,26 @@
   },
   "map": {
     "head": "{siteName} | แผนที่",
+    "fire": "ไฟไหม้",
+    "fire_cells": [
+      {
+        "declarations": ["input cells", "local p = cells: plural"],
+        "selectors": ["p"],
+        "match": {
+          "p=other": "{cells} เซลล์"
+        }
+      }
+    ],
+    "rescue_request": "คำขอความช่วยเหลือ",
+    "rescue_responders": [
+      {
+        "declarations": ["input count", "local p = count: plural"],
+        "selectors": ["p"],
+        "match": {
+          "p=other": "ผู้ช่วยเหลือ {count} คน"
+        }
+      }
+    ],
     "point_of_interests": "จุดสนใจ",
     "delivery_point": "จุดรับส่งสินค้า",
     "house": "บ้าน",
@@ -298,6 +318,10 @@
     "start_search": "เริ่มพิมพ์เพื่อค้นหา...",
     "no_results": "ไม่พบผลลัพธ์",
     "poi": {
+      "fire": "ไฟที่กำลังไหม้",
+      "fire_desc": "ไฟที่กำลังไหม้อยู่ตอนนี้ — แสดงจำนวนเซลล์บนหมุด",
+      "rescue": "คำขอความช่วยเหลือ",
+      "rescue_desc": "คำขอ /rescue ล่าสุด — หมุดจะหายไป 10 นาทีหลังคำขอ",
       "delivery": "จุดรับส่งสินค้า",
       "delivery_desc": "สถานีขนส่ง & เส้นทางจัดส่ง",
       "jobs_only": "เฉพาะงาน",

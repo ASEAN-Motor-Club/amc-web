@@ -28,6 +28,8 @@ const mapState: MapState = {
   houseVacantOnly: false,
   houseSevereOnly: false,
   houseLabels: false,
+  fire: true,
+  rescue: true,
 };
 
 /** A named delivery point: a dot the map must hit-test at the centre of a view centred on it. */

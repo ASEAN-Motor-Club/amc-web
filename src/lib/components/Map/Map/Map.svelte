@@ -6,10 +6,12 @@
   import {
     PointType,
     PoiType,
+    type FireData,
     type MapFeature,
     type MapSelection,
     type MapState,
     type PlayerData,
+    type RescueData,
   } from './types.ts';
   import HoverInfoTooltip, { type HoverInfo } from './HoverInfoTooltip.svelte';
   import PickCoordCard from './PickCoordCard.svelte';
@@ -18,6 +20,12 @@
   import Search from './Search.svelte';
   import type { DeliveryJob, DepotData, HouseData } from '#lib/api/types.ts';
   import { createTeleportsQuery } from '#lib/api/teleport.ts';
+  import { createActiveFiresQuery } from '#lib/api/fire.ts';
+  import {
+    activeRescueRequests,
+    createActiveRescuesQuery,
+    RESCUE_MARKER_TTL_MS,
+  } from '#lib/api/rescue.ts';
   import { mergeTeleportPoints } from './teleport.ts';
   import { createShortcutZonesQuery } from '#lib/api/shortcutZone.ts';
   import { loadRoads, type Road } from '#lib/data/road.ts';
@@ -64,6 +72,36 @@
   const shortcutZoneData = $derived(shortcutZonesQuery.data ?? []);
   const haveShortcutZones = $derived(shortcutZoneData.length > 0);
 
+  // Live emergency layers: burning fires and rescue requests.
+  const activeFiresQuery = createActiveFiresQuery();
+  const activeRescuesQuery = createActiveRescuesQuery();
+
+  /** Ticks the rescue markers' 10-minute expiry between the queries' own refetches. */
+  let nowMs = $state(Date.now());
+  $effect(() => {
+    const ticker = setInterval(() => (nowMs = Date.now()), 5_000);
+    return () => clearInterval(ticker);
+  });
+
+  const fireData = $derived<FireData[]>(
+    (activeFiresQuery.data ?? []).map((fire) => ({
+      id: fire.id,
+      coord: { x: fire.x, y: fire.y, z: fire.z },
+      place: fire.place,
+      cells: fire.cells,
+    })),
+  );
+
+  const rescueData = $derived<RescueData[]>(
+    activeRescueRequests(activeRescuesQuery.data ?? [], nowMs).map((request) => ({
+      id: request.id,
+      coord: { x: request.location.x, y: request.location.y, z: request.location.z },
+      message: request.message,
+      expiresAt: Date.parse(request.timestamp) + RESCUE_MARKER_TTL_MS,
+      responderCount: request.responder_count,
+    })),
+  );
+
   let roadData = $state.raw<Road[]>([]);
   onMount(() => {
     let cancelled = false;
@@ -99,6 +137,8 @@
     houseVacantOnly: false,
     houseSevereOnly: false,
     houseLabels: false,
+    fire: true,
+    rescue: true,
     // playerCopsOnly: false,
     // playerCriminalOnly: false,
   });
@@ -120,6 +160,8 @@
     shortcutZoneLabels: z.optional(z.boolean()),
     road: z.optional(z.boolean()),
     areaName: z.optional(z.boolean()),
+    fire: z.optional(z.boolean()),
+    rescue: z.optional(z.boolean()),
   });
 
   onMount(() => {
@@ -178,6 +220,8 @@
           shortcutZoneLabels: mapState.shortcutZoneLabels,
           road: mapState.road,
           areaName: mapState.areaName,
+          fire: mapState.fire,
+          rescue: mapState.rescue,
         }),
       );
     }
@@ -327,6 +371,12 @@
         break;
       case PoiType.DebugSdfRoads:
         mapState.debugSdfRoads = !mapState.debugSdfRoads;
+        break;
+      case PoiType.Fire:
+        mapState.fire = !mapState.fire;
+        break;
+      case PoiType.Rescue:
+        mapState.rescue = !mapState.rescue;
         break;
     }
   };
@@ -492,6 +542,8 @@
     {pinsData}
     {teleportData}
     {shortcutZoneData}
+    {fireData}
+    {rescueData}
     {roadData}
     {deliveryLineData}
     {selection}

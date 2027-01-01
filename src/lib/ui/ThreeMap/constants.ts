@@ -3,8 +3,10 @@ import {
   colorAmber300,
   colorAmber400,
   colorAmber950,
+  colorBlue400,
   colorBlue500,
   colorBlue600,
+  colorBlue950,
   colorCyan200,
   colorCyan300,
   colorCyan400,
@@ -467,6 +469,31 @@ export const POI_CONFIG: Record<number, PoiTypeConfig> = {
       hover: { fill: colorViolet200 },
     },
     label: { sizeCss: 8, offsetCss: 12 },
+  },
+  // (5 is ShortcutZone: a painted polygon layer, never a dot.)
+  // Fire - live fire layer: the biggest dot on the map, orange on a dark red rim.
+  6: {
+    dot: {
+      fill: colorOrange500,
+      stroke: colorRed950,
+      diameterPx: dotSize(7),
+      strokeWidth: 2,
+      hover: { fill: colorOrange300 },
+      selected: { fill: colorOrange600, stroke: colorWhite },
+    },
+    label: { sizeCss: 10, offsetCss: 14 },
+  },
+  // Rescue - live rescue requests: blue on a dark blue rim.
+  7: {
+    dot: {
+      fill: colorBlue500,
+      stroke: colorBlue950,
+      diameterPx: dotSize(6),
+      strokeWidth: 2,
+      hover: { fill: colorBlue400 },
+      selected: { fill: colorBlue600, stroke: colorWhite },
+    },
+    label: { sizeCss: 10, offsetCss: 12 },
   },
 };
 

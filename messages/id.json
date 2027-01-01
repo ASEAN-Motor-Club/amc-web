@@ -250,6 +250,28 @@
   },
   "map": {
     "head": "{siteName} | Peta",
+    "fire": "Kebakaran",
+    "fire_cells": [
+      {
+        "declarations": ["input cells", "local p = cells: plural"],
+        "selectors": ["p"],
+        "match": {
+          "p=one": "{cells} sel",
+          "p=other": "{cells} sel"
+        }
+      }
+    ],
+    "rescue_request": "Permintaan penyelamatan",
+    "rescue_responders": [
+      {
+        "declarations": ["input count", "local p = count: plural"],
+        "selectors": ["p"],
+        "match": {
+          "p=one": "{count} penolong",
+          "p=other": "{count} penolong"
+        }
+      }
+    ],
     "point_of_interests": "Titik-titik penting",
     "delivery_point": "Titik Pengantaran",
     "house": "Rumah",
@@ -303,6 +325,10 @@
     "start_search": "Mulai mengetik untuk mencari...",
     "no_results": "Tidak ada hasil.",
     "poi": {
+      "fire": "Kebakaran Aktif",
+      "fire_desc": "Kebakaran yang sedang terjadi — jumlah sel tampil di penanda",
+      "rescue": "Permintaan Penyelamatan",
+      "rescue_desc": "Panggilan /rescue terbaru — penanda hilang 10 menit setelah permintaan",
       "delivery": "Titik-titik pengantaran",
       "delivery_desc": "Stasiun pengiriman & rute pasokan",
       "jobs_only": "Hanya pekerjaan",

@@ -147,6 +147,24 @@
                 sub
               /> -->
 
+              <!-- Live: burning fires and recent rescue requests -->
+              <div class="border-t border-gray-100/10"></div>
+
+              <PoiItem
+                dotClass="border-red-950 bg-orange-500"
+                label={m['map.poi.fire']()}
+                desc={m['map.poi.fire_desc']()}
+                enabled={mapState.fire}
+                onclick={() => onToggle(PoiType.Fire)}
+              />
+              <PoiItem
+                dotClass="border-blue-950 bg-blue-500"
+                label={m['map.poi.rescue']()}
+                desc={m['map.poi.rescue_desc']()}
+                enabled={mapState.rescue}
+                onclick={() => onToggle(PoiType.Rescue)}
+              />
+
               {#if havePins}
                 <div class="border-t border-gray-100/10"></div>
 
