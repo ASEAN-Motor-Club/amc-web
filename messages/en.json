@@ -327,6 +327,7 @@
       "map": "MAP",
       "jobs": "JOBS",
       "jobs_c": "J*BS",
+      "rescue": "RESCUE",
       "delivery": "DELI",
       "players": "PLAYER"
     },
@@ -508,6 +509,15 @@
       "dark": "Dark Theme",
       "light": "Light Theme"
     }
+  },
+  "rescue": {
+    "head": "{siteName} | Rescue & Fire",
+    "title": "Rescue & Fire",
+    "no_fires": "No fires burning right now.",
+    "no_rescues": "No active rescue requests.",
+    "unknown_place": "Unknown place",
+    "burning": "Burning for {time}",
+    "expires_in": "Expires in {time}"
   },
   "jobs": {
     "head": "{siteName} | Jobs",

@@ -28,6 +28,8 @@
         return ['housing' as const, ''];
       case 'jobs':
         return ['jobs' as const, page.params.id ?? ''];
+      case 'rescue':
+        return ['rescue' as const, ''];
       case 'players':
         return ['players' as const, ''];
       case 'deliveries':

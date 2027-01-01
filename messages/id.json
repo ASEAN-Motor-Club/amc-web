@@ -320,6 +320,7 @@
       "map": "PETA",
       "jobs": "KERJA",
       "jobs_c": "K*RJA",
+      "rescue": "RESCUE",
       "delivery": "KIRIM",
       "players": "PMAIN"
     },
@@ -501,6 +502,15 @@
       "dark": "Tema Gelap",
       "light": "Tema Terang"
     }
+  },
+  "rescue": {
+    "head": "{siteName} | Penyelamatan & Kebakaran",
+    "title": "Penyelamatan & Kebakaran",
+    "no_fires": "Tidak ada kebakaran saat ini.",
+    "no_rescues": "Tidak ada permintaan penyelamatan aktif.",
+    "unknown_place": "Lokasi tidak diketahui",
+    "burning": "Terbakar selama {time}",
+    "expires_in": "Berakhir dalam {time}"
   },
   "jobs": {
     "head": "{siteName} | Pekerjaan",

@@ -26,6 +26,7 @@
     createActiveRescuesQuery,
     RESCUE_MARKER_TTL_MS,
   } from '#lib/api/rescue.ts';
+  import { rtDate } from '#lib/realtimeDate.svelte.ts';
   import { mergeTeleportPoints } from './teleport.ts';
   import { createShortcutZonesQuery } from '#lib/api/shortcutZone.ts';
   import { loadRoads, type Road } from '#lib/data/road.ts';
@@ -76,13 +77,6 @@
   const activeFiresQuery = createActiveFiresQuery();
   const activeRescuesQuery = createActiveRescuesQuery();
 
-  /** Ticks the rescue markers' 10-minute expiry between the queries' own refetches. */
-  let nowMs = $state(Date.now());
-  $effect(() => {
-    const ticker = setInterval(() => (nowMs = Date.now()), 5_000);
-    return () => clearInterval(ticker);
-  });
-
   const fireData = $derived<FireData[]>(
     (activeFiresQuery.data ?? []).map((fire) => ({
       id: fire.id,
@@ -93,7 +87,7 @@
   );
 
   const rescueData = $derived<RescueData[]>(
-    activeRescueRequests(activeRescuesQuery.data ?? [], nowMs).map((request) => ({
+    activeRescueRequests(activeRescuesQuery.data ?? [], rtDate.d.getTime()).map((request) => ({
       id: request.id,
       coord: { x: request.location.x, y: request.location.y, z: request.location.z },
       message: request.message,

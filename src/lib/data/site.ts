@@ -8,6 +8,7 @@ export const sitemapPaths = [
   '/players',
   '/housing',
   '/jobs',
+  '/rescue',
   '/deliveries',
   '/radio',
   '/track',
